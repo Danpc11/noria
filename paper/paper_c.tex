@@ -1,0 +1,409 @@
+\documentclass[aps,pre,twocolumn,superscriptaddress,longbibliography,floatfix,nobalancelastpage]{revtex4-2}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage[colorlinks=true,allcolors=blue!55!black]{hyperref}
+\newtheorem{theorem}{Theorem}
+\newtheorem{corollary}{Corollary}
+\newcommand{\Reff}{R^{\mathrm{eff}}}
+\newcommand{\avg}[1]{\langle #1\rangle}
+
+\begin{document}
+
+\title{A bypass limit on vessel survival in tumor angiogenesis}
+
+\author{Genaro V\'azquez-Victorio}
+\affiliation{Departamento de Biolog\'ia Celular, Facultad de Ciencias, Universidad Nacional Aut\'onoma de M\'exico, Mexico City, Mexico}
+\author{Alejandra Cervera}
+\affiliation{Instituto Nacional de Medicina Gen\'omica, Mexico City, Mexico}
+\author{Hugo Tovar}
+\affiliation{Instituto Nacional de Medicina Gen\'omica, Mexico City, Mexico}
+\author{Enrique Hern\'andez-Lemus}
+\affiliation{Instituto Nacional de Medicina Gen\'omica, Mexico City, Mexico}
+\author{Daniel P\'erez-Calixto}
+\email{Corresponding author: dperez@inmegen.gob.mx}
+\altaffiliation{ORCID: 0009-0004-3988-1260}
+\affiliation{Instituto Nacional de Medicina Gen\'omica, Mexico City, Mexico}
+
+\date{\today}
+
+\begin{abstract}
+Tumors grow many blood vessels, and the network that results works poorly. Which of the new vessels can survive? Vessels widen under high wall shear stress and regress under low shear stress, but shear alone cannot keep every vessel open. Here we derive a limit that says which vessels it cannot hold. The limit depends on the bypass of a vessel, that is, on the other paths that blood can take between its two ends, and it follows from the calibers, lengths and connections of the network alone. When a vessel costs in proportion to its blood volume, shear cannot hold it if its resistance exceeds three times that of its bypass. We prove this for any pattern of flow and for any cost that grows more slowly than the conductance, and confirm it in 13\,166 optimal networks computed for an earlier study. A vessel below the limit survives only under a growth signal that fades as the vessel widens. In simulated tumors such a signal more than doubles the number of vessels at moderate demand and holds half of them below the limit, and blocking it closes 99.8\% of those. At high demand no vessel can relieve the signal, one vessel takes most of the vascular cost, and the weak vessels are lost. In two published sets of treated tumors the loops per vessel fall, as expected if vessels with a good bypass close first. In eight measured networks, three of them from tumors, one in ten vessels in loops lies below the limit. The test turns the anatomy of a network into a list of the vessels that depend on a growth signal.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}
+
+A tumor needs blood, and it obtains it by making new vessels from those around it. Many of them are made and the result is poor: part of the blood is lost through functional shunts \cite{Pries2010}. Therapies that block the growth signal remove some of these vessels and can improve the function of the rest for a time \cite{Jain2005}. To predict which vessels will be lost, one has to know what holds each of them open. The question is not special to tumors. A growing vascular bed makes more vessels than it keeps, and flow decides much of the selection. In the zebrafish brain the segments that are pruned are those with low and variable flow \cite{Chen2012}, and in the mouse retina endothelial cells leave poorly perfused segments and join their better perfused neighbors \cite{Franco2015}.
+
+The main candidate is wall shear stress. Vessels widen when it is high and regress when it is low, and this local rule lowers the total cost of moving blood and maintaining vessels \cite{Murray1926,Hu2013,Ronellenfitsch2016,JNET}. It has a known weakness. Of two parallel vessels, shear alone closes one \cite{Hacking1996,Pries1998}, and a metabolic signal can keep both \cite{Pries2001,Secomb2012,Gounaris2021}. For a single vessel the answer is already known: fed through a fixed resistance $R_0$, a segment survives on shear alone only if $R_0$ exceeds a third of its own resistance \cite{Pries1998}. That condition is the result of this work in its simplest case. In physical terms, when the cost of a vessel grows more slowly than its conductance, a constant load leaves a tree \cite{Bohn2007}. Loops survive only if the load fluctuates or if edges are damaged \cite{Corson2010,Katifori2010}, and they appear and disappear abruptly \cite{Kaiser2020,Klemm2023,Martens2017}.
+
+What is missing is the same statement for a vessel inside a network, where the alternative paths are not one fixed resistance but the rest of the network, and where the cost of a vessel need not be the one that a constant shear target implies. The closest answer is empirical. In \textit{Physarum}, veins vanish when their resistance exceeds the resistance of the rest of the network between the same two points \cite{Marbach2023}, and pruning edges by this relative resistance gives efficient networks \cite{LeVerge2026}. That rule sets the threshold at one and uses no cost function.
+
+Here we derive the threshold from the cost of the vessels and turn it into a test for each vessel [Fig.~\ref{fig:theory}(A)]. The test uses the calibers, lengths and connections of the network. It does not use the flow, because the flow cancels in the derivation. In previous work we showed that the exponent of the cost sets the shear target of each vessel \cite{PaperA}, that it controls when loops are worth their price \cite{PaperB}, and that adaptation to the target is a gradient flow \cite{JNET}. The present work asks what the same exponent demands of a single vessel, and what this means for the vessels of a tumor.
+
+The article goes from the general rule to the tumor. Sections~\ref{sec:model} and \ref{sec:bound} derive the limit, and Sec.~\ref{sec:sim} checks it in simulated and optimal networks. Section~\ref{sec:signals} asks what kind of signal can hold the vessels that shear cannot. Section~\ref{sec:tumor} applies the answer to tumor angiogenesis and to the blockade of its signal, and Sec.~\ref{sec:real} counts the vessels below the limit in measured networks. Section~\ref{sec:disc} discusses the uses of the test.
+
+\section{Adaptation to shear at a cost}
+\label{sec:model}
+
+The model has two ingredients: vessels respond to the shear they feel, and caliber has a price. We use the notation of Refs.~\cite{PaperB,JNET}. The network has $n$ nodes and $m$ open vessels. Vessel $e$ has radius $r_e$, length $\ell_e$ and conductance $w_e=r_e^4/\ell_e$ (Poiseuille flow in reduced units). A set of loads, which may be one steady flow or any ensemble of fluctuating demands with finite variance, produces pressure drops $\Delta_e$. Averages over the loads are written $\avg{\cdot}$. The maintenance cost is
+\begin{equation}
+C=\sum_e c_ew_e^{\alpha},\qquad 0<\alpha<1,
+\end{equation}
+with arbitrary positive coefficients $c_e$. A cost that grows as the vessel mass to the power $b$ has $\alpha=b/2$ and $c_e=\ell_e^{3b/2}$. A cost proportional to blood volume has $b=1$, $\alpha=1/2$ and uniform shear stress, which is Murray's law; a cost proportional to wall surface has $\alpha=1/4$. A fit to 92 flow and radius measurements in arteries of nine mammalian species gives $b=0.74$ (95\% interval 0.640 to 0.805), or $\alpha=0.37$ \cite{Mammals}.
+
+Calibers change slowly, following
+\begin{equation}
+\dot w_e = \Gamma_e\left[\avg{\Delta_e^2}-\lambda\alpha c_ew_e^{\alpha-1}\right],
+\label{eq:law}
+\end{equation}
+with any positive mobility $\Gamma_e$, which may depend on the state. The first term is the shear drive and the second is the price of caliber.
+
+For steady flow the bracket vanishes when the wall shear stress equals the target $\tau_e\propto r_e^{b-1}\ell_e^{(b-1)/2}$ \cite{PaperA}, and the local rule $d\ln r_e/dt\propto\tau_e/\tau_e^{\rm set}-1$ is Eq.~(\ref{eq:law}) with the mobility obtained in Ref.~\cite{JNET}. 
+
+We consider two situations: a fixed price $\lambda$, and a fixed budget $C$, for which $\lambda$ adjusts to conserve it. In both, Eq.~(\ref{eq:law}) descends the dissipated power
+\begin{equation}
+D=\sum_e \avg{f_e^2}/w_e ,
+\end{equation}
+where $f_e$ is the flow, with the cost added at price $\lambda$ or held as a constraint. We call a stationary state stable when it attracts every state close to it. Since $D+\lambda C$ (or $D$ at fixed budget) decreases along every trajectory, a stable state is a local minimum with respect to the calibers of the open vessels. 
+
+\section{A minimum share of current for each vessel}
+\label{sec:bound}
+
+The weakness of a vessel depends on how good its bypass is. To measure it, inject a unit current at one end of vessel $e$ and extract it at the other. This current is a calculation on the network and not the blood flow. The fraction that goes through $e$ [Fig.~\ref{fig:theory}(A)] is
+\begin{equation}
+T_e=w_e\,\Reff_e ,
+\end{equation}
+where $\Reff_e$ is the two-point resistance between the ends of $e$ in the whole network \cite{Klein1993}. We call $T_e$ the loop participation. In graph theory it is known as the leverage score of an edge \cite{Spielman2011} or its spanning edge centrality \cite{Mavroforakis2015}, the probability that the edge belongs to a random spanning tree. It is 1 for a vessel with no alternative path and tends to 0 for a vessel with an ample bypass. It is related to the relative resistance $\rho_e$ of the vessel to the rest of the network by $T_e=1/(1+\rho_e)$. Let $s_e=c_ew_e^\alpha/C$ be the share of the cost in vessel $e$.
+
+\begin{theorem}
+Let $0<\alpha<1$. In every stable state of Eq.~(\ref{eq:law}), every open vessel satisfies
+\begin{equation}
+T_e\;\ge\;\frac{1-\alpha}{2}\quad\text{(fixed price)},
+\label{eq:price}
+\end{equation}
+\begin{equation}
+T_e\;\ge\;\frac{1-\alpha}{2}+\frac{1+\alpha}{2}\,s_e\quad\text{(fixed budget)}.
+\label{eq:budget}
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+Use $x_e=\ln w_e$ and let $p_e=w_e\avg{\Delta_e^2}$ be the power dissipated in $e$, with $P=\sum_e p_e$. Then $\partial D/\partial x_e=-p_e$ and
+\begin{equation}
+\frac{\partial^2 D}{\partial x_e\partial x_f}=2M_{ef}-p_e\delta_{ef},\quad
+M_{ef}=w_ew_f\avg{\Delta_e\Delta_f}\,b_e^{T}L^{+}b_f ,
+\end{equation}
+where $L$ is the Laplacian weighted by $w$ and $b_e$ is the incidence vector of $e$. Two properties of $M$ are needed: $M_{ee}=p_eT_e$, and $\sum_f M_{ef}=p_e$ because $\sum_f b_fw_f\Delta_f$ is the injected current. Stationarity gives $p_e=\lambda\alpha c_ew_e^\alpha$, so $p_e/P=s_e$. The second variation of $D+\lambda C$ is
+\begin{equation}
+H(z)=2z^{T}Mz-(1-\alpha)\sum_e p_ez_e^2 .
+\label{eq:H}
+\end{equation}
+Fixed price: with $z$ equal to 1 on $e$ and 0 elsewhere, $H\ge0$ gives Eq.~(\ref{eq:price}). Fixed budget: only perturbations with $\sum_f p_fz_f=0$ conserve the cost to first order. Take $z_f=\delta_{ef}-s_e$. Then $z^TMz=p_e(T_e-s_e)$ and $\sum_f p_fz_f^2=p_e(1-s_e)$, so $H\ge0$ gives $2(T_e-s_e)\ge(1-\alpha)(1-s_e)$, which is Eq.~(\ref{eq:budget}).
+\end{proof}
+
+The meaning is simple. When a vessel narrows, the pressure drop across it rises and pushes it to widen again. The better its bypass, the smaller this response: the drive grows only as $w^{-2T}$ for small changes. The price of caliber also rises, as $w^{-(1-\alpha)}$. If $2T<1-\alpha$ the price wins, and the vessel cannot recover from a small loss of caliber. For a volume cost ($\alpha=1/2$) a vessel with a bypass as good as itself can be stable, and a vessel with a bypass nine times better cannot [Fig.~\ref{fig:theory}(B)].
+
+We call Eq.~(\ref{eq:price}) the bypass limit, and we say that a vessel with a smaller $T$ lies below it. It is a necessary condition. A network with a vessel below it is unstable: that vessel regresses, or the network changes until it is above the limit. A vessel above the limit may still be lost.
+
+The simplest case of Eq.~(\ref{eq:price}) is known. Take one vessel fed by a constant pressure source through a fixed resistance $R_0$, and write $r=R_0/R_e$. The only path between the ends of the vessel outside itself is $R_0$, so $\Reff_e=R_eR_0/(R_e+R_0)$ and $T_e=r/(1+r)$. A constant shear target is the target of a cost proportional to blood volume \cite{PaperA}, for which $\alpha=1/2$ and Eq.~(\ref{eq:price}) reads $T_e\ge1/4$, that is $r\ge1/3$. This is the condition obtained for that configuration in Ref.~\cite{Pries1998}. The theorem extends it to any vessel of any network, any pattern of flow and any concave cost, and makes it a quantity that can be computed from a reconstruction.
+
+In terms of relative resistance, Eq.~(\ref{eq:price}) reads
+\begin{equation}
+\rho_e\le\rho_{\max}=\frac{1+\alpha}{1-\alpha}.
+\end{equation}
+Table~\ref{tab:limit} gives its value for several costs [Fig.~\ref{fig:theory}(C)]. For a volume cost it is a rule of three: \textit{shear cannot hold a vessel whose resistance is more than three times that of its bypass}. When $\alpha\to0$ the threshold tends to 1, the empirical value of Refs.~\cite{Marbach2023,LeVerge2026}.
+
+\begin{table}
+\caption{Bypass limit at fixed price. $T_{\min}$ is the smallest loop participation of a vessel held by shear, and $\rho_{\max}$ the largest ratio of its resistance to that of its bypass.}
+\label{tab:limit}
+\begin{ruledtabular}
+\begin{tabular}{lccc}
+Cost of a vessel & $\alpha$ & $T_{\min}$ & $\rho_{\max}$\\
+\hline
+Independent of caliber ($\alpha\to0$) & 0 & 0.50 & 1\\
+Wall surface & 0.25 & 0.375 & 1.67\\
+Mammalian arteries \cite{Mammals} & 0.37 & 0.315 & 2.17\\
+Blood volume & 0.50 & 0.25 & 3\\
+\end{tabular}
+\end{ruledtabular}
+\end{table}
+
+\subsection{Birth and death of a vessel}
+
+Consider one vessel of conductance $w$ added to a network whose resistance between the two attachment points is $R$ and whose mean square pressure drop there is $\avg{\Delta_0^2}$. By Th\'evenin's theorem its drive is
+\begin{equation}
+\avg{\Delta^2}=\frac{\avg{\Delta_0^2}}{(1+wR)^2}.
+\label{eq:drive}
+\end{equation}
+The drive is finite at $w=0$, while the price $\lambda\alpha cw^{\alpha-1}$ diverges [Fig.~\ref{fig:theory}(D)]. This is why no gradient step opens a closed channel \cite{PaperB}. A vessel below a critical size regresses even if its final state would be stable, so vessels must be nucleated. When the drive is large the critical size is
+\begin{equation}
+w_c\simeq\left[\frac{\lambda\alpha c}{\avg{\Delta_0^2}}\right]^{1/(1-\alpha)} .
+\label{eq:kc}
+\end{equation}
+When the drive falls, the critical and the stable sizes approach each other and meet at $wR=(1-\alpha)/(1+\alpha)$, which is $T=(1-\alpha)/2$. A vessel is thus lost at a finite caliber, set by its bypass, and the fold is the limit of Eq.~(\ref{eq:price}).
+
+\subsection{How many loops a network can keep}
+
+\begin{corollary}
+Under a fixed budget, a connected stable network has at most
+\begin{equation}
+m-n+1\;\le\;\frac{1+\alpha}{1-\alpha}\,(n-2)
+\label{eq:loops}
+\end{equation}
+independent loops, for any load.
+\end{corollary}
+
+\begin{proof}
+Sum Eq.~(\ref{eq:budget}) over all vessels, using $\sum_es_e=1$ and Foster's theorem $\sum_eT_e=n-1$ \cite{Foster1949}.
+\end{proof}
+
+For two nodes the right side is zero. Any number of parallel vessels between the same two points reduces to one, whatever the load, which is the classical instability \cite{Hacking1996,Pries1998}. The number of loops per node is below $(1+\alpha)/(1-\alpha)$ for every load. In Ref.~\cite{PaperB} we left open whether this number is controlled by the load, and Eq.~(\ref{eq:loops}) limits how far the load can raise it. For larger networks the count is a loose constraint, and Eq.~(\ref{eq:budget}) is the informative one.
+
+\subsection{Where the limit applies}
+
+The load and the coefficients $c_e$ enter $H$ only through $p_e$, which cancels. The limit is therefore the same for steady flow, for any pattern of fluctuating demand, and for any dependence of the cost on length. The proof uses Eq.~(\ref{eq:law}) only to say that stable states are minima, so the limit also holds for every other rule that descends $D+\lambda C$, among them the hydraulic coupling between vessels and the signals conducted along the wall of Ref.~\cite{JNET}. It survives prescribed pressures, and an unbranched vessel of varying caliber counts as one (Methods). What it does assume is that vessels are rigid. In elastic vessels, resonances of the pulse can keep loops that rigid vessels lose \cite{Chatterjee2022,Chatterjee2026}, and there the limit would need a new derivation.
+
+\begin{figure*}
+\includegraphics[width=\textwidth]{figures/fig1_theory.pdf}
+\caption{From the anatomy of a network to the vessels that shear cannot hold. (A) A unit current is injected at one end of a vessel and extracted at the other. $T$ is the fraction that goes through the vessel. In the network on the right, vessels with $T<1/4$ are in red ($\alpha=1/2$). (B) Three vessels with different bypasses, for $\alpha=1/2$. (C) Limit at fixed price, Eq.~(\ref{eq:price}), against the cost exponent. The points mark a cost proportional to wall surface ($\rho_{\max}=5/3$), the exponent estimated in mammalian arteries ($\rho_{\max}=2.2$; the gray segment is its 95\% interval) \cite{Mammals}, and a cost proportional to blood volume ($\rho_{\max}=3$). (D) Shear drive of one vessel, Eq.~(\ref{eq:drive}), and price of caliber for $\alpha=1/2$. The open circle is the critical size, the filled circle the stable size, and the diamond the point where both meet at the lowest drive that can hold the vessel.}
+\label{fig:theory}
+\end{figure*}
+
+\section{The limit in simulated and optimal networks}
+\label{sec:sim}
+
+The simulations serve four purposes: to test the derivation, to put it to networks computed for another purpose, to see how close to the limit vessels are when they close, and to check the prediction for new vessels.
+
+We relaxed Eq.~(\ref{eq:law}) under a fixed budget on disordered triangular lattices, on random planar networks and on complete graphs, for seven values of $\alpha$ between 0.2 and 0.95 and three types of load (a moving sink, random source-sink pairs, and uncorrelated random loads at all nodes). All 756 runs converged and none of their 61\,088 vessels violates Eq.~(\ref{eq:budget}) [Fig.~\ref{fig:sim}(A)]. The smallest ratio of $T_e$ to its limit was 1.12.
+
+The limit can also be tested on networks that were not computed for it. For Ref.~\cite{PaperB} we stored the best networks found by a different optimizer, on complete graphs, lattices and random graphs of 8 to 576 nodes, under uniform, single-sink and mixed loads, with $c_e=1$ and $0.08\le\alpha\le0.99$. All 13\,166 stored networks satisfy Eq.~(\ref{eq:budget}). The 11\,417 with loops contain 2\,061\,888 channels, and the smallest ratio of $T_e$ to its limit is 1.16 [Fig.~\ref{fig:sim}(B)]. The number of loops reaches at most 34\% of Eq.~(\ref{eq:loops}) [Fig.~\ref{fig:sim}(C)].
+
+To follow the loss of vessels we lowered the amplitude of the demand fluctuations in small steps [Fig.~\ref{fig:sim}(D)] and recorded each vessel in the last state before it closed. Vessels that closed one at a time did so just above the limit, at a median of 1.15 times its value for $\alpha=0.35$, 1.20 for 0.5, 1.27 for 0.65 and 1.51 for 0.8 [Fig.~\ref{fig:sim}(E)]. The margin grows with $\alpha$ because the response of the rest of the network, which the single-vessel perturbation leaves out, matters more. When the fluctuations were raised again to their initial amplitude no loop came back [Fig.~\ref{fig:sim}(F)], as expected if new vessels need a critical size.
+
+We then placed single seeds in closed positions of relaxed networks. The critical size was computed beforehand from the drive of Eq.~(\ref{eq:drive}) and the price of the relaxed network. All seeds at or above 1.05 times this size grew (281 positions, four sizes each). Of the seeds at half this size, 3 of 281 grew [Fig.~\ref{fig:sim}(G)].
+
+\begin{figure*}
+\includegraphics[width=\textwidth]{figures/fig2_simulations.pdf}
+\caption{The limit in simulated and optimal networks under a fixed budget. (A) Loop participation and budget share of the vessels in stable networks with $\alpha=0.5$, up to 1800 per type of graph, with the limit of Eq.~(\ref{eq:budget}). (B) Smallest ratio of $T$ to its limit in each looped network stored with Ref.~\cite{PaperB}. (C) Number of loops divided by the number of nodes in the same networks, with the limit of Eq.~(\ref{eq:loops}). (D) One network with $\alpha=0.5$ as the demand fluctuations are lowered ($a=30$, 3.8 and 0.5) and raised again ($a=30$). The red dot is the inlet, and line width increases with radius. (E) Loop participation divided by the limit in the last stable state before each vessel closed. Bars are medians, and the numbers above count the vessels that closed alone, from 12 networks per $\alpha$. (F) Number of loops as the amplitude of the fluctuations is lowered (blue) and raised again (red) in 12 networks with $\alpha=0.5$. (G) Fraction of seeds that grow against their initial conductance divided by the predicted critical value (67, 72, 70 and 72 positions, in order of $\alpha$).}
+\label{fig:sim}
+\end{figure*}
+
+\section{Signals that can hold a weak vessel}
+\label{sec:signals}
+
+A vessel below the limit can stay open only if something else acts on it. We now ask what this second signal must do.
+
+Let a growth signal $S_e$ add to the shear drive, and let it depend on the size of its own vessel. Its relief exponent is
+\begin{equation}
+\eta_e=-\frac{d\ln S_e}{d\ln w_e}.
+\label{eq:eta}
+\end{equation}
+$\eta_e=0$ describes a signal that does not notice the vessel, such as a uniform growth factor. $\eta_e>0$ describes a signal that the vessel relieves as it widens [Fig.~\ref{fig:signal}(A)]. Let $\phi_e=S_e/(\avg{\Delta_e^2}+S_e)$ be the part of the total drive that the signal provides. The system still descends a potential, and the argument of Eq.~(\ref{eq:price}) gives, at fixed price,
+\begin{equation}
+2T_e(1-\phi_e)+\eta_e\phi_e\ge1-\alpha .
+\label{eq:rescue}
+\end{equation}
+A vessel below the shear limit therefore needs
+\begin{equation}
+\phi_e\ge\frac{1-\alpha-2T_e}{\eta_e-2T_e}\quad\text{and}\quad \eta_e>1-\alpha .
+\label{eq:share}
+\end{equation}
+The second condition does not depend on the network or on the strength of the signal. At fixed budget both conditions change by terms of order $s_e$ (Methods). A signal that falls more slowly than $w^{-(1-\alpha)}$ cannot hold any vessel below the limit, however strong it is [Fig.~\ref{fig:signal}(B)].
+
+We tested this with $S\propto w^{-\eta}$ at fixed length, eleven exponents, three strengths and four values of $\alpha$, under a fixed budget. In the 718 runs with $\eta\le1-\alpha$ that reached a steady state there was no vessel below $(1-\alpha)/2$. In the 864 runs with $\eta>1-\alpha$ there were 42\,303 [Fig.~\ref{fig:signal}(C)]. In two more runs, with $\eta=0$ and the strongest signal, one vessel took practically the whole budget and the calculation stopped.
+
+A power law has a second consequence. With $\eta>1-\alpha$ a closing vessel always reopens, because its signal grows faster than its price. All 176 vessels stayed open in 840 of the 864 runs. The other 24 had the weakest signal and an exponent only 0.05 above the threshold, where the reopening size lies below the numerical cutoff.
+
+Tissues do both: they keep weak vessels and they prune. A signal that saturates in thin vessels, $S=S_0/[1+(\kappa/\kappa_s)^h]$ with $\kappa=w\ell\propto r^4$, allows both, because its relief exponent is $h$ in wide vessels and vanishes in thin ones. Networks with this signal keep vessels below the shear limit and lose others when $\kappa_s$ is well below the typical size [Fig.~\ref{fig:signal}(D)]. In 1536 runs, all of the 12\,413 vessels below the limit had $\eta_e>1-\alpha$ at their own size [Fig.~\ref{fig:signal}(E)]. A signal that the vessels cannot relieve does the opposite. When $\kappa_s$ exceeds the typical size, so that the signal stays on in vessels that are already wide, the network ends with fewer vessels than with no signal for $\alpha\le0.65$, by 5 to 15 of about 80. A uniform signal ($\eta=0$) also leaves fewer vessels at every $\alpha$, and it concentrates the budget: at $\alpha=0.5$ one vessel takes on average 65\% to 85\% of it, depending on the strength of the signal. Section~\ref{sec:tumor} returns to this regime.
+
+\begin{figure*}
+\includegraphics[width=\textwidth]{figures/fig3_signals.pdf}
+\caption{Growth signals and the limit. (A) Cross section of a vessel (red) and growth signal in the cells around it (orange) when the vessel is thin and when it is wide. (B) Price of caliber and power-law signals on logarithmic axes. (C) Mean number of vessels with $T<(1-\alpha)/2$ in networks with a signal $S\propto w^{-\eta}$, against the distance of $\eta$ to $1-\alpha$. Each point is the mean of 12 networks of 176 possible vessels, for a signal equal to the median shear drive at the median vessel. (D) Open vessels and vessels below the limit with a signal that saturates below the size $\kappa_s$, given relative to the median $\kappa=w\ell$ without signal ($\alpha=0.5$, $h=2$, $S_0$ ten times the median shear drive). Points are networks, lines are medians, and the dotted line is the mean number of vessels without signal. (E) Loop participation and relief exponent of the vessels in networks with a saturating signal ($\alpha=0.5$, $h=1$ and 2; 9000 vessels drawn at random). The shaded region is excluded by Eq.~(\ref{eq:share}).}
+\label{fig:signal}
+\end{figure*}
+
+Finally we removed the saturating signal from networks that it had shaped ($\kappa_s=0.03$ times the median, 48 networks). Of the 2081 vessels that it held below the limit, 2073 closed, and $T$ separates those that close from those that stay almost perfectly (area under the ROC curve 0.987 to 0.998 over the four values of $\alpha$). The signal is thus what holds them, and withdrawing it is a prediction that an experiment can test.
+
+\section{Tumor angiogenesis and blockade of its signal}
+\label{sec:tumor}
+
+We now put the two conditions to work in a tumor. Its tissue demands more flow than its vessels carry, the vessels receive a growth signal, new vessels sprout, and a therapy may block the signal.
+
+\subsection{A metabolic signal and its two regimes}
+
+We use the flow-dependent metabolic signal of Ref.~\cite{Pries1998},
+\begin{equation}
+S_e=S_0\ln\left(1+\frac{D_e}{Q_e}\right),
+\label{eq:metab}
+\end{equation}
+where $Q_e$ is the root mean square flow of the vessel and $D_e$ the flow that the tissue around it demands. That work writes the stimulus as $k_m\log(1+\dot{Q}_{\rm ref}/\dot{Q}_e)$, with $\dot{Q}_{\rm ref}$ a reference flow, so that it is always positive and grows as the flow falls. Later models of the same group replace it by a signal computed from the oxygen level \cite{Pries2001,Secomb2012}. When only vessel $e$ changes, $\avg{\Delta_e^2}\propto w_e^{-2T_e}$ and $Q_e\propto w_e^{1-T_e}$. The relief exponent of Eq.~(\ref{eq:eta}) is then
+\begin{equation}
+\eta_e=(1-T_e)\,\frac{x_e}{(1+x_e)\ln(1+x_e)},\qquad x_e=\frac{D_e}{Q_e}.
+\label{eq:etam}
+\end{equation}
+
+This has two consequences. First, a vessel with an ample bypass relieves the signal well, because its flow grows almost in proportion to its conductance. It meets $\eta_e>1-\alpha$ while the demand is less than 3.9 times its flow for $\alpha=1/2$, and 1.7 times for $\alpha=0.37$. Second, a vessel without a bypass cannot relieve the signal at all. Its flow is set by the tissue it feeds, so $\eta_e=0$, and Eq.~(\ref{eq:rescue}) allows the signal to provide at most a fraction $(1+\alpha)/2$ of its drive. The same signal therefore helps the weak vessels when demand is moderate and destabilizes the main ones when demand is high.
+
+\subsection{Simulated tumors}
+
+We tested this in 48 host networks relaxed under shear alone, in which a disc of tissue becomes a tumor and its vessels feel Eq.~(\ref{eq:metab}). Vessels sprout in every closed position of the tumor, are bought at the price of the host up to twice its vascular cost, and the network adapts until no more vessels are added. The signal is then blocked. Figure~\ref{fig:tumor}(A) shows an example at moderate demand and Fig.~\ref{fig:tumor}(B) the same tumor at high demand.
+
+For $\alpha=1/2$ the tumor has 38 vessels on average before angiogenesis. As demand rises this number reaches 99, and 50 of them lie below the bypass limit [Fig.~\ref{fig:tumor}(C)]. With a demand only 1.4 to 2 times larger, one vessel of the tumor takes more than 75\% of the vascular cost [Fig.~\ref{fig:tumor}(D)], and the tumor is left with 48 vessels and none below the limit. The vessel that takes over is not a weak one. In 24 networks in which demand was raised in steps of 2\%, it had $T$ between 0.35 and 1 in the last state before the change, with a median of 0.55 for $\alpha=1/2$ and 0.73 for $\alpha=0.37$. The signal gave 61\% to 95\% of its drive, and the two sides of Eq.~(\ref{eq:rescue}) differed by only 0.07 and 0.06 (medians of the absolute difference). The condition on the signal thus marks the change, although the signal couples the vessels and does not derive from a potential.
+
+Blocking the signal closes the vessels below the limit. Over all demands and three values of $\alpha$, 6851 of the 6867 vessels below the limit closed (99.8\%), against 1403 of the 47\,586 vessels within it (2.9\%). Those that closed within the limit were mostly close to it and mostly at $\alpha=0.65$ [Fig.~\ref{fig:tumor}(E)]. As the theory requires, every vessel below the limit had $\eta_e>1-\alpha$ while the signal was present. Nor were the vessels that closed only the new ones: of the pre-existing vessels of the host that ended below the limit, 851 of 852 closed, against 2.6\% of those within it.
+
+One caveat belongs here. In these simulations the vessels below the limit are also the thinnest and those with the least flow, and all three separate the vessels that close equally well, because every sprout starts at the same size. The simulation therefore confirms the limit without showing that it says more than the caliber does. Measured networks, where calibers are not all alike, separate the two (Sec.~\ref{sec:real}).
+
+\subsection{Treated tumors}
+
+Vessels with a good bypass are the ones that close loops. If they go first, a treatment that blocks the signal should reduce the number of loops faster than the number of vessels. We examined two published sets of tumors for which counts of loops and of vessel segments are public \cite{Stolz2022}. That work counts loops as the bars of dimension one in the persistent homology of a filtration that grows a ball from the center of the tumor, divided by the number of vessel segments, so the count runs over a range of scales and is not the cycle rank of the network.
+
+In MC38 colon tumors followed for up to four days, loops per vessel changed by a factor of 1.2 to 3.9 in seven controls and of 0.43 to 1.14 in five tumors treated with an antibody against the VEGF receptor 2 [$P=0.0025$, Fig.~\ref{fig:tumor}(F)]. The treated tumors started with more loops per vessel ($P=0.03$), and on the last day alone the groups differ less ($P=0.11$). In KPL-4 breast tumors treated with bevacizumab \cite{Dobosz2014}, loops per vessel were lower than in the controls at the four times studied [Fig.~\ref{fig:tumor}(G); $P=10^{-5}$ for the four times together]. Both sets agree with the prediction in direction, and neither settles it. They do not identify the vessels that closed, and a loss of vessels at random would also lower this ratio, so the decisive test is to compute $T$ before the treatment and follow each vessel.
+
+\begin{figure*}
+\includegraphics[width=\textwidth]{figures/fig4_tumor.pdf}
+\caption{Tumor angiogenesis and blockade of its signal. (A) A simulated network with $\alpha=1/2$ before the tumor, after angiogenesis at moderate demand ($D=0.016$ times the median flow of the host vessels) and after the signal is blocked. The shaded area is the tumor, the red dot is the inlet, and red vessels have $T<1/4$. The network is periodic in the vertical direction. (B) The same tumor at high demand ($D=0.2$). The width of the largest vessel is not to scale. (C) Vessels in the tumor, all and below the bypass limit, against demand. (D) Share of the vascular cost in the largest vessel. In (C) and (D) points are networks (12 per demand), lines are medians and $\alpha=1/2$. (E) Fraction of the vessels of the tumor that close when the signal is blocked, against $T$ divided by the limit before the blockade, in networks where no vessel dominates (12 per $\alpha$ and demand; bins with at least 10 vessels). (F) Loops per vessel relative to day 0 in MC38 tumors \cite{Stolz2022}. Each line is a tumor. $P$ compares the last day of each tumor. (G) Loops per vessel in KPL-4 tumors \cite{Dobosz2014,Stolz2022}. Each point is a tumor and bars are medians. Exact two-sided Mann-Whitney tests.}
+\label{fig:tumor}
+\end{figure*}
+
+\section{Vessels below the limit in measured networks}
+\label{sec:real}
+
+If shear alone shaped a network, no vessel in a steady state would lie below the limit. To look for exceptions we computed $T_e$ in seven networks distributed with the simulation codes of Secomb and coworkers \cite{SecombCode,Fry2012}: rat mesentery \cite{Pries2005}, mouse cortex \cite{Gagnon2015}, a coronary subnetwork, cremaster muscle \cite{Secomb2004}, rat cortex \cite{Secomb2000}, and the tumors FaDu \cite{Foehrenbacher2013a,Foehrenbacher2013b} and R3230Ac \cite{Secomb1998}. Segments between branch points were joined into vessels, and resistances use the \textit{in vivo} viscosity law \cite{Pries1994} with a hematocrit of 0.45. A network cut out of a tissue lacks some of the bypasses of its vessels. By Rayleigh's monotonicity this can only raise $T_e$, so the count of vessels below the limit is a minimum. We also analyzed a whole tumor xenograft traced by optical projection tomography, with 26\,118 vessels in a volume of 7.7 by 5.9 by 10.5~mm, from the data of Refs.~\cite{dEsposito2018,Sweeney2019}. Its radii come from a trace with voxels of 10.5~$\mu$m and are given point by point, so vessels were taken as they are given and their resistance integrated along each one.
+
+For a volume cost, $\alpha=1/2$, the limit is $T=1/4$. Of the 3749 vessels that belong to loops, 380 lie below it (10.1\%). The fraction is 14.7\% in the mesentery [Fig.~\ref{fig:real}(A)] and 9.0\% in the FaDu tumor [Fig.~\ref{fig:real}(B)]. It is 10.6\% in the mouse cortex, 5.1\% in the coronary network, 4.2\% in the cremaster and 9.8\% in R3230Ac, with none of 13 in the small rat cortex network. In the whole tumor it is 16.2\% of 21\,327 vessels in loops [Fig.~\ref{fig:real}(C)]. The lowest values, 0.002 in the mouse cortex and 0.005 in the mesentery, are far from the threshold [Fig.~\ref{fig:real}(D)].
+
+These counts survive the obvious sources of error. An independent error of 10\% in every diameter does not lower the fractions in the large networks [Fig.~\ref{fig:real}(E)], and with constant viscosity they are 12.2\% and 8.4\% in the mesentery and the mouse cortex, and 14.4\% in the whole tumor. There the resolution of the trace is the main uncertainty: an error of half a voxel in every radius raises the fraction to 20.3\%, and among the vessels wider than 2.5 voxels only 2.0\% lie below the limit. Vessels that the trace may have duplicated or cut too short give 13.2\% and 16.5\% when they are merged or contracted. The vessels below the limit are thin: in the mesentery all have diameters under 9~$\mu$m, with a median of 5.6~$\mu$m against 10.5~$\mu$m for the other vessels in loops [Fig.~\ref{fig:real}(F)].
+
+No plausible cost removes them. With the exponent estimated in arteries, $b=0.74$, the limit rises to $T=0.315$ and 526 vessels lie below it (14.0\%; 479 to 594 over the 95\% interval of $b$). A surface cost gives 702. In the whole tumor the fraction rises from 16.2\% to 20.3\% and 23.8\%. To bring every vessel of the mesentery or the mouse cortex above the limit, $\alpha$ has to exceed 0.99, a cost that grows almost as $r^4$ [Fig.~\ref{fig:real}(G)]. An earlier analysis of small motifs also found that vascular data ask for an exponent closer to 1 than to $1/2$ if shear acts alone \cite{Klemm2023}.
+
+We compared each network with copies in which the conductances per unit length of the vessels in loops were exchanged at random. The fraction below the limit is similar in the copies ($P$ between 0.10 and 1 in six networks). It is lower than in the copies in the FaDu tumor, 9.0\% against a median of 12.1\% ($P=0.05$), and the R3230Ac tumor points in the same direction with 41 vessels ($P=0.17$). In the whole tumor it is higher than in the copies, 16.2\% against a median of 13.2\% ($P=0.05$, 40 copies). Calibers are thus not arranged to avoid weak loop vessels in normal tissue. The two small tumor networks suggest some removal of them and the whole tumor the opposite, so the question of whether tumors arrange their calibers is open.
+
+The diameter alone does not identify these vessels. Among the quartile of thinnest vessels in loops, the fraction below the limit is 48\% in the mesentery, 34\% in the mouse cortex and 40\% in the whole tumor, so most thin vessels are held by shear. In the other direction, 19\% of the vessels below the limit in the mesentery are outside that quartile, 38\% in the whole tumor and half in the FaDu tumor. The two quantities separate because $T$ compares a vessel with its bypass and the diameter does not.
+
+These vessels need a second signal, and Eq.~(\ref{eq:share}) gives its size for each of them. If the signal falls as $1/w$ ($\eta=1$), it must provide at least 30\% of the total drive in the median vessel, and up to 50\% in the weakest.
+
+\begin{figure*}
+\includegraphics[width=0.96\textwidth]{figures/fig5_measured.pdf}
+\caption{Loop participation in measured networks. (A,B) Rat mesentery and FaDu tumor, projected on the plane. Vessels with $T<1/4$ are in red, and line width increases with diameter. (C) The whole tumor, a central slab of 1~mm projected on the plane. (D) Cumulative distribution of $T$ in the vessels that belong to loops (number in parentheses). The shaded region is below the limit for $\alpha=1/2$. (E) Fraction of vessels in loops with $T<1/4$ (points), central 95\% range when every diameter has an independent error of 10\% (colored lines), and central 95\% range when the conductances per unit length of the vessels in loops are exchanged at random (gray bars). $P$ is the two-sided value against the exchanged networks (200 copies; 40 for the mouse cortex and the whole tumor). (F) Loop participation and diameter in the rat mesentery and the FaDu tumor. Lines are running medians, and full color marks $T<1/4$. (G) Fraction of vessels in loops below the limit for each cost exponent; colors as in (D). The gray band is the 95\% interval of $\alpha=b/2$ in mammalian arteries \cite{Mammals}.}
+\label{fig:real}
+\end{figure*}
+
+\section{Discussion}
+\label{sec:disc}
+
+We asked which of the vessels made by a tumor can survive. Shear holds a vessel only if its bypass is not too good, and the limit is a number that can be computed for each vessel from the anatomy of the network. A vessel beyond it needs a signal that fades as it widens. In simulated tumors these vessels are half of the network at moderate demand, and they are the ones that close when the signal is blocked. In measured networks they are one in ten of the vessels in loops, and one in six in a whole tumor.
+
+Two results precede this one. For a single vessel with a fixed bypass and a constant shear target, Ref.~\cite{Pries1998} obtained the same threshold, which is Eq.~(\ref{eq:price}) at $\alpha=1/2$. The empirical rule of relative resistance \cite{Marbach2023,LeVerge2026} is the other. The limit derives a threshold of that form from the cost of caliber, and the value of one is recovered when $\alpha\to0$. For a cost proportional to volume, a vessel with up to three times the resistance of its bypass can still be stable.
+
+\textit{Tumors.} Angiogenesis can fail in two ways. If the signal is blocked, the vessels below the limit close. If the demand is too high, no vessel can relieve the signal, and one vessel with a poor bypass grows at the expense of the others. The second outcome resembles the shunts and the uneven calibers of tumors \cite{Pries2010}, and it means that more signal does not give a better network. What matters is whether vessels can relieve it. Antiangiogenic therapy can normalize the vessels of a tumor for a time \cite{Jain2005}. Whether this corresponds to a return from the second regime to the first is a question that the model makes precise and that we leave open. The condition can be tested by measuring the hypoxic signal around vessels of different caliber in the same tumor.
+
+\textit{Blocking the signal.} Some evidence exists on what happens when a growth signal is withdrawn. Inhibitors of VEGF remove part of the capillaries of healthy organs, up to 68\% in the thyroid \cite{Kamba2006}. In networks grown on a chip, flow prunes vessels at a low VEGF level, a high and constant level suppresses the pruning over three days, and an antibody against VEGF restores it \cite{Mirzapour2024}. The restored pruning is what the limit predicts. The suppressed pruning shows that a constant signal can delay the loss, while our result concerns the steady state. Lost capillaries may also not return: in the mouse cortex 49 of 162 obstructed capillaries were pruned and none was replaced in 21 days \cite{Reeson2018}. In that case inhibiting the VEGF receptor favored the recovery of the obstructed capillaries, so the prediction applies to perfused vessels. What is missing in all cases is whether the vessels that close are those with an ample bypass.
+
+\textit{What holds the weak vessels.} Physiological models have long included a metabolic signal because shear is not enough \cite{Pries1998,Pries2001,Secomb2012}. When perfusion enters the cost, the metabolic demand decides whether the optimal network is a tree or a mesh, and the absorption rate that best reproduces the rat mesentery agrees with measurements \cite{Gounaris2021}. The limit adds which vessels need it, how large it must be, and the property that makes it work: the signal has to fade as its vessel widens, with an exponent above $1-\alpha$. Mechanical signals can meet this condition too. In capillaries where red cells pass in single file, the part of the wall exposed to peak stress falls as the vessel widens, and adaptation to peaks keeps loops \cite{Qi2024}.
+
+\textit{Uses of the test.} The input is a reconstruction of the network, which many imaging studies already produce. The first use is to choose which vessels to follow. Blocking the metabolic signal should close the vessels with the lowest $T$, and these can be listed before the experiment. Pruning vessels should also stop shrinking gradually and collapse at a caliber that depends on their bypass, at $T$ near $(1-\alpha)/2$. A reproducible caliber before regression has been reported in zebrafish \cite{Kotini2025}. The second use is design. In an engineered tissue, a connection planned below the limit will need a sustained signal, a wider caliber or a poorer bypass to remain. The third is outside physiology. Nothing in the proof is specific to blood, so the test applies to any network that adapts its conductances to the flow they carry at a concave cost.
+
+\textit{Limits.} Vessels are rigid, viscosity is fixed, and the demand of the tumor is prescribed rather than produced by cells that grow. The test assumes a network near a steady state, so some vessels below the limit may simply be on their way out, and it starts from a perfused network, so it says nothing about vasculogenesis. It does not forecast a developing plexus either: during the first 100 iterations of the pruning protocol of Ref.~\cite{PaperA}, $T$ predicts which vessels survive less well than flow does (area under the curve 0.61 to 0.66 against 0.75 to 0.77). The condition on signals assumes that a signal depends on the size of its own vessel; signals shared through the tissue add couplings that no potential describes. Finally, in the whole tumor the vessels below the limit sit at the resolution of the trace, so their number depends on it.
+
+In summary, a tumor can make more vessels than shear can hold. Which ones they are is written in the anatomy of its network, and whether they stay depends on a signal that they must be able to relieve.
+
+\section{Methods}
+\label{sec:methods}
+
+\textit{Relaxation.} Equation~(\ref{eq:law}) was integrated in $\ln w_e$ with the difference between drive and price divided by their sum, which has the same steady states and the same stability. The cost was $c_e=\ell_e^{1+\alpha}$, which is extensive in length. Vessels were closed below $10^{-9}$ of the largest $w\ell$. Runs ended when the largest rate was below $10^{-7}$ or less, and the step was reduced up to 25 times when this was not reached. Lattices had $8\times8$ nodes with displaced positions ($6\times6$ for the loss of vessels), random planar networks were Delaunay graphs of 80 nodes, and complete graphs had 24 nodes. Every condition was repeated in 12 networks with different geometry and initial conductances.
+
+\textit{Loads.} The loss, seeding and signal runs used one inlet and a uniform demand at the other nodes plus independent fluctuations of relative amplitude $a$, balanced at the inlet. Networks were seeded after relaxation at $a=3$ and a rise to $a=9$. Signal runs used $a=3$ and started with all vessels open.
+
+\textit{Stored networks.} The networks of Ref.~\cite{PaperB} come from release v2.0.0 of its code. A channel counts as open when its share of the budget exceeds $10^{-5}$, as in that work.
+
+\textit{Survival in a plexus.} We repeated the dense adaptation of Ref.~\cite{PaperA} with its public code ($b=0.5$, 0.75 and 1, 400 sinks, three domains, four initial states each) and read $T$ and flow at the same iterations.
+
+\textit{Tumors.} Host networks were lattices of $10\times10$ nodes and 280 possible vessels, relaxed under a fixed budget at $a=3$. The tumor is a disc with a radius of 0.3 times the side, which contains the 100 possible vessels with an end in it. The price was that of the relaxed host. When the cost reached twice its initial value it was kept there and the price rose. Sprouts had 0.3 times the median conductance of the host. We used $S_0=10$ times the median shear drive of the host for $\alpha=0.37$, 0.5 and 0.65, and also $S_0=3$ for $\alpha=0.5$, with 12 networks each and 21 demands between 0.002 and 2 times the median flow of the host vessels. All 1008 states converged to a rate below $10^{-6}$. A lower $S_0$ moves the change of regime to a higher demand (0.13 instead of 0.03) and does not alter the pattern.
+
+\textit{Treated tumors.} Loops and vessels are those counted in Ref.~\cite{Stolz2022} and distributed with its code. We used the last day with a count of loops for each MC38 tumor. The value of $P$ for the KPL-4 tumors at the four times together comes from 200\,000 permutations of the treatment within each day.
+
+\textit{Whole tumor.} The network is the file \texttt{spatialGraph\_RIN.am} of the data of Refs.~\cite{dEsposito2018,Sweeney2019}, a tumor xenograft of that study. We used its connectivity, its points and its radii, and none of the flows or pressures it also carries. Loop participation was computed from a sparse factorization of the Laplacian. The 892 vessels that return to their own node carry no information and were left out.
+
+\textit{Scope of the limit.} At fixed price the limit is unchanged if each vessel has its own shear target or its own sensitivity to pulsatile shear, as long as neither changes with its caliber, because both only rescale $c_e$. Among the rules that descend $D+\lambda C$ it covers the hydraulic coupling through the volume that vessels displace, whose mobility matrix is symmetric and positive definite \cite{JNET}, and conducted signals that respond to deviations from the target, as long as the symmetric part of their mobility matrix stays positive definite; such signals break the time symmetry of the fluctuations \cite{JNET} but cannot stabilize a vessel below the limit. For an unbranched vessel whose caliber varies along its length and that carries no load at its interior nodes, scaling all its segments together in Eq.~(\ref{eq:H}) gives Eq.~(\ref{eq:price}) with $T$ computed from the total resistance of the vessel.
+
+\textit{Prescribed pressures.} Let $G$ be the inverse of $L$ restricted to the nodes where the pressure is not prescribed, and zero elsewhere. Then $\partial p_e/\partial x_f=p_e\delta_{ef}-2M_{ef}$ with $L^{+}$ replaced by $G$ in $M$, so $M_{ee}=p_ew_e\,b_e^{T}Gb_e$, and the first step of the proof applies. By Rayleigh's monotonicity $b_e^{T}Gb_e\le\Reff_e$, so a vessel with $T_e<(1-\alpha)/2$ violates that limit too.
+
+\textit{Fixed budget with a signal.} Let $q_e$ be the total drive of vessel $e$ multiplied by $w_e$, so that $s_e=q_e/\sum_fq_f$, and write $\Phi=\sum_fs_f(1-\phi_f)$ and $\overline{\eta\phi}=\sum_fs_f\eta_f\phi_f$. The perturbation $z_f=\delta_{ef}-s_e$ gives
+\begin{multline}
+2T_e(1-\phi_e)+\eta_e\phi_e\ge 1-\alpha\\
++s_e\left[4(1-\phi_e)-2\Phi-(1-\alpha)+2\eta_e\phi_e-\overline{\eta\phi}\right],
+\end{multline}
+which is Eq.~(\ref{eq:budget}) without signal and Eq.~(\ref{eq:rescue}) for small $s_e$. All runs with a signal were checked against it.
+
+\textit{Check of the derivation.} We compared the second derivatives used in the proof with finite differences in 200 random networks of 4 to 11 nodes, with prescribed flows and with prescribed pressures. The relative differences were below $10^{-8}$.
+
+\begin{acknowledgments}
+This work was supported by DGAPA-PAPIIT under Grant No.~IN234029 and by SECIHTI under Grant Nos.~CBF-2025-G-789 and PEE-2026-J-26.
+\end{acknowledgments}
+
+\section*{Data availability}
+All results reported here are generated by release v1.0.0 of the code in the repository \url{https://github.com/Danpc11/noria}, which also contains the raw output of every simulation. The program \texttt{bypass\_test.py} of the same repository takes a list of vessels with their ends, diameters and lengths and returns $T$ and the vessels below the limit. The measured networks are distributed with the codes of Ref.~\cite{SecombCode}, the counts of loops with the code of Ref.~\cite{Stolz2022}, the whole tumor with the data of Ref.~\cite{dEsposito2018} at \url{https://doi.org/10.17605/OSF.IO/ZH9EU}, and the stored optimal networks with release v2.0.0 of the code of Ref.~\cite{PaperB}.
+
+\section*{Use of AI tools}
+Claude (Anthropic; Opus 5 and Opus 5.6) was used to assist with the algebra of the derivations, with the development and auditing of the simulation code, with the analysis of the measured networks, with searching the literature, and with drafting and editing the text. Every derivation was checked analytically and numerically, every number reported here was recomputed from the code in the repository, and every reference was read and verified by the authors. The authors take full responsibility for the content.
+
+\section*{Conflicts of interest}
+The authors declare no competing interests.
+
+\begin{thebibliography}{99}
+\bibitem{Pries2010} A. R. Pries, M. H\"opfner, F. le Noble, M. W. Dewhirst, and T. W. Secomb, The shunt problem: control of functional shunting in normal and tumour vasculature, \href{https://doi.org/10.1038/nrc2895}{Nat. Rev. Cancer \textbf{10}, 587 (2010)}.
+\bibitem{Jain2005} R. K. Jain, Normalization of tumor vasculature: An emerging concept in antiangiogenic therapy, \href{https://doi.org/10.1126/science.1104819}{Science \textbf{307}, 58 (2005)}.
+\bibitem{Chen2012} Q. Chen, L. Jiang, C. Li \textit{et al.}, Haemodynamics-driven developmental pruning of brain vasculature in zebrafish, \href{https://doi.org/10.1371/journal.pbio.1001374}{PLoS Biol. \textbf{10}, e1001374 (2012)}.
+\bibitem{Franco2015} C. A. Franco, M. L. Jones, M. O. Bernabeu \textit{et al.}, Dynamic endothelial cell rearrangements drive developmental vessel regression, \href{https://doi.org/10.1371/journal.pbio.1002125}{PLoS Biol. \textbf{13}, e1002125 (2015)}.
+\bibitem{Murray1926} C. D. Murray, The physiological principle of minimum work, \href{https://doi.org/10.1073/pnas.12.3.207}{Proc. Natl. Acad. Sci. USA \textbf{12}, 207 (1926)}.
+\bibitem{Hu2013} D. Hu and D. Cai, Adaptation and optimization of biological transport networks, \href{https://doi.org/10.1103/PhysRevLett.111.138701}{Phys. Rev. Lett. \textbf{111}, 138701 (2013)}.
+\bibitem{Ronellenfitsch2016} H. Ronellenfitsch and E. Katifori, Global optimization, local adaptation, and the role of growth in distribution networks, \href{https://doi.org/10.1103/PhysRevLett.117.138301}{Phys. Rev. Lett. \textbf{117}, 138301 (2016)}.
+\bibitem{JNET} E. Hern\'andez-Lemus and D. P\'erez-Calixto, A non-equilibrium thermodynamics formulation of shear set-points in adaptively remodeling vascular networks, J. Non-Equilib. Thermodyn. (accepted, 2026); \href{https://arxiv.org/abs/2610.33250}{arXiv:2610.33250}.
+\bibitem{Hacking1996} W. J. G. Hacking, E. VanBavel, and J. A. E. Spaan, Shear stress is not sufficient to control growth of vascular networks: a model study, \href{https://doi.org/10.1152/ajpheart.1996.270.1.H364}{Am. J. Physiol. Heart Circ. Physiol. \textbf{270}, H364 (1996)}.
+\bibitem{Pries1998} A. R. Pries, T. W. Secomb, and P. Gaehtgens, Structural adaptation and stability of microvascular networks: theory and simulations, \href{https://doi.org/10.1152/ajpheart.1998.275.2.H349}{Am. J. Physiol. Heart Circ. Physiol. \textbf{275}, H349 (1998)}.
+\bibitem{Pries2001} A. R. Pries, B. Reglin, and T. W. Secomb, Structural adaptation of microvascular networks: functional roles of adaptive responses, \href{https://doi.org/10.1152/ajpheart.2001.281.3.H1015}{Am. J. Physiol. Heart Circ. Physiol. \textbf{281}, H1015 (2001)}.
+\bibitem{Secomb2012} T. W. Secomb, M. W. Dewhirst, and A. R. Pries, Structural adaptation of normal and tumour vascular networks, \href{https://doi.org/10.1111/j.1742-7843.2011.00815.x}{Basic Clin. Pharmacol. Toxicol. \textbf{110}, 63 (2012)}.
+\bibitem{Gounaris2021} G. Gounaris, M. Jovchevska, M. Ruiz Garcia, and E. Katifori, The central role of metabolism in vascular morphogenesis, \href{https://arxiv.org/abs/2111.04657}{arXiv:2111.04657 (2021)}.
+\bibitem{Bohn2007} S. Bohn and M. O. Magnasco, Structure, scaling, and phase transition in the optimal transport network, \href{https://doi.org/10.1103/PhysRevLett.98.088702}{Phys. Rev. Lett. \textbf{98}, 088702 (2007)}.
+\bibitem{Corson2010} F. Corson, Fluctuations and redundancy in optimal transport networks, \href{https://doi.org/10.1103/PhysRevLett.104.048703}{Phys. Rev. Lett. \textbf{104}, 048703 (2010)}.
+\bibitem{Katifori2010} E. Katifori, G. J. Sz\"oll\H{o}si, and M. O. Magnasco, Damage and fluctuations induce loops in optimal transport networks, \href{https://doi.org/10.1103/PhysRevLett.104.048704}{Phys. Rev. Lett. \textbf{104}, 048704 (2010)}.
+\bibitem{Kaiser2020} F. Kaiser, H. Ronellenfitsch, and D. Witthaut, Discontinuous transition to loop formation in optimal supply networks, \href{https://doi.org/10.1038/s41467-020-19567-2}{Nat. Commun. \textbf{11}, 5796 (2020)}.
+\bibitem{Klemm2023} K. Klemm and E. A. Martens, Bifurcations in adaptive vascular networks: Toward model calibration, \href{https://doi.org/10.1063/5.0160170}{Chaos \textbf{33}, 093135 (2023)}.
+\bibitem{Martens2017} E. A. Martens and K. Klemm, Transitions from trees to cycles in adaptive flow networks, \href{https://doi.org/10.3389/fphy.2017.00062}{Front. Phys. \textbf{5}, 62 (2017)}.
+\bibitem{Marbach2023} S. Marbach, N. Ziethen, L. Bastin \textit{et al.}, Vein fate determined by flow-based but time-delayed integration of network architecture, \href{https://doi.org/10.7554/eLife.78100}{eLife \textbf{12}, e78100 (2023)}.
+\bibitem{LeVerge2026} M. Le Verge-Serandour, V. Vasilev, L. Szeimies, and K. Alim, Efficient transport networks through edge pruning by relative resistance, \href{https://arxiv.org/abs/2610.13582}{arXiv:2610.13582 (2026)}.
+\bibitem{PaperA} G. V\'azquez-Victorio, E. Hern\'andez-Lemus, A. Cervera, L. G\'omez-Romero, H. Tovar, and D. P\'erez-Calixto, Metabolic cost sets the shear stress profile of optimal vascular trees, \href{https://doi.org/10.64898/2026.09.29.755319}{bioRxiv 2026.09.29.755319 (2026)}.
+\bibitem{PaperB} H. Tovar, G. V\'azquez-Victorio, E. Hern\'andez-Lemus, A. Cervera, and D. P\'erez-Calixto, Cost convexity controls the architecture of resistance-optimal networks, Phys. Rev. E (accepted, 2026), \href{https://doi.org/10.1103/dlx2-f1l4}{doi:10.1103/dlx2-f1l4}; \href{https://arxiv.org/abs/2610.03627}{arXiv:2610.03627}.
+\bibitem{Mammals} D. P\'erez-Calixto, L. Escutia-Guadarrama, E. Hern\'andez-Lemus, A. Cervera, and H. Tovar, Vessel size shapes the shear target of mammalian arteries, in revision (2026).
+\bibitem{Klein1993} D. J. Klein and M. Randi\'c, Resistance distance, \href{https://doi.org/10.1007/BF01164627}{J. Math. Chem. \textbf{12}, 81 (1993)}.
+\bibitem{Spielman2011} D. A. Spielman and N. Srivastava, Graph sparsification by effective resistances, \href{https://doi.org/10.1137/080734029}{SIAM J. Comput. \textbf{40}, 1913 (2011)}.
+\bibitem{Mavroforakis2015} C. Mavroforakis, R. Garcia-Lebron, I. Koutis, and E. Terzi, Spanning edge centrality: Large-scale computation and applications, \href{https://doi.org/10.1145/2736277.2741125}{in \textit{Proceedings of the 24th International Conference on World Wide Web} (2015), p.~732}.
+\bibitem{Foster1949} R. M. Foster, The average impedance of an electrical network, in \textit{Contributions to Applied Mechanics (Reissner Anniversary Volume)} (Edwards Brothers, Ann Arbor, 1949), pp. 333--340.
+\bibitem{Chatterjee2022} P. Chatterjee, S. Fancher, and E. Katifori, Pulsatile driving stabilizes loops in elastic flow networks, \href{https://arxiv.org/abs/2210.06557}{arXiv:2210.06557 (2022)}.
+\bibitem{Chatterjee2026} P. Chatterjee and E. Katifori, Hierarchical loop stabilization in periodically driven elastic networks, \href{https://doi.org/10.1103/gb8b-7yt3}{PRX Life \textbf{4}, 013006 (2026)}.
+\bibitem{Stolz2022} B. J. Stolz, J. Kaeppler, B. Markelc \textit{et al.}, Multiscale topology characterizes dynamic tumor vascular networks, \href{https://doi.org/10.1126/sciadv.abm2456}{Sci. Adv. \textbf{8}, eabm2456 (2022)}.
+\bibitem{Dobosz2014} M. Dobosz, V. Ntziachristos, W. Scheuer, and S. Strobel, Multispectral fluorescence ultramicroscopy: Three-dimensional visualization and automatic quantification of tumor morphology, drug penetration, and antiangiogenic treatment response, \href{https://doi.org/10.1593/neo.131848}{Neoplasia \textbf{16}, 1 (2014)}.
+\bibitem{SecombCode} T. W. Secomb, NetFlowV2, FlowEstimateV1, GreensV4 and GreensTD19\_GPU, \url{https://github.com/secomb}.
+\bibitem{Fry2012} B. C. Fry, J. Lee, N. P. Smith, and T. W. Secomb, Estimation of blood flow rates in large microvascular networks, \href{https://doi.org/10.1111/j.1549-8719.2012.00184.x}{Microcirculation \textbf{19}, 530 (2012)}.
+\bibitem{Pries2005} A. R. Pries, B. Reglin, and T. W. Secomb, Remodeling of blood vessels: Responses of diameter and wall thickness to hemodynamic and metabolic stimuli, \href{https://doi.org/10.1161/01.HYP.0000184428.16429.be}{Hypertension \textbf{46}, 725 (2005)}.
+\bibitem{Gagnon2015} L. Gagnon, S. Sakad\v{z}i\'c, F. Lesage \textit{et al.}, Quantifying the microvascular origin of BOLD-fMRI from first principles with two-photon microscopy and an oxygen-sensitive nanoprobe, \href{https://doi.org/10.1523/JNEUROSCI.3555-14.2015}{J. Neurosci. \textbf{35}, 3663 (2015)}.
+\bibitem{Secomb2004} T. W. Secomb, R. Hsu, E. Y. H. Park, and M. W. Dewhirst, Green's function methods for analysis of oxygen delivery to tissue by microvascular networks, \href{https://doi.org/10.1114/B:ABME.0000049036.08817.44}{Ann. Biomed. Eng. \textbf{32}, 1519 (2004)}.
+\bibitem{Secomb2000} T. W. Secomb, R. Hsu, N. B. Beamer, and B. M. Coull, Theoretical simulation of oxygen transport to brain by networks of microvessels: Effects of oxygen supply and demand on tissue hypoxia, \href{https://doi.org/10.1111/j.1549-8719.2000.tb00124.x}{Microcirculation \textbf{7}, 237 (2000)}.
+\bibitem{Foehrenbacher2013a} A. Foehrenbacher, K. Patel, M. R. Abbattista \textit{et al.}, The role of bystander effects in the antitumor activity of the hypoxia-activated prodrug PR-104, \href{https://doi.org/10.3389/fonc.2013.00263}{Front. Oncol. \textbf{3}, 263 (2013)}.
+\bibitem{Foehrenbacher2013b} A. Foehrenbacher, T. W. Secomb, W. R. Wilson, and K. O. Hicks, Design of optimized hypoxia-activated prodrugs using pharmacokinetic/pharmacodynamic modeling, \href{https://doi.org/10.3389/fonc.2013.00314}{Front. Oncol. \textbf{3}, 314 (2013)}.
+\bibitem{Secomb1998} T. W. Secomb, R. Hsu, R. D. Braun \textit{et al.}, Theoretical simulation of oxygen transport to tumors by three-dimensional networks of microvessels, \href{https://doi.org/10.1007/978-1-4615-4863-8_74}{Adv. Exp. Med. Biol. \textbf{454}, 629 (1998)}.
+\bibitem{Pries1994} A. R. Pries, T. W. Secomb, T. Gessner \textit{et al.}, Resistance to blood flow in microvessels in vivo, \href{https://doi.org/10.1161/01.RES.75.5.904}{Circ. Res. \textbf{75}, 904 (1994)}.
+\bibitem{dEsposito2018} A. d'Esposito, P. W. Sweeney, M. Ali \textit{et al.}, Computational fluid dynamics with imaging of cleared tissue and of in vivo perfusion predicts drug uptake and treatment responses in tumours, \href{https://doi.org/10.1038/s41551-018-0306-y}{Nat. Biomed. Eng. \textbf{2}, 773 (2018)}.
+\bibitem{Sweeney2019} P. W. Sweeney, A. d'Esposito, S. Walker-Samuel, and R. J. Shipley, Modelling the transport of fluid through heterogeneous, whole tumours in silico, \href{https://doi.org/10.1371/journal.pcbi.1006751}{PLoS Comput. Biol. \textbf{15}, e1006751 (2019)}.
+\bibitem{Kamba2006} T. Kamba, B. Y. Y. Tam, H. Hashizume \textit{et al.}, VEGF-dependent plasticity of fenestrated capillaries in the normal adult microvasculature, \href{https://doi.org/10.1152/ajpheart.00133.2005}{Am. J. Physiol. Heart Circ. Physiol. \textbf{290}, H560 (2006)}.
+\bibitem{Mirzapour2024} F. Mirzapour-Shafiyi, E. Huber, L. Karr \textit{et al.}, Flow-induced vascular remodeling on-chip: Implications for anti-VEGF therapy, \href{https://doi.org/10.1101/2024.11.29.625475}{bioRxiv 2024.11.29.625475 (2024)}.
+\bibitem{Reeson2018} P. Reeson, K. Choi, and C. E. Brown, VEGF signaling regulates the fate of obstructed capillaries in mouse cortex, \href{https://doi.org/10.7554/eLife.33670}{eLife \textbf{7}, e33670 (2018)}.
+\bibitem{Qi2024} Y. Qi, S.-S. Chang, Y. Wang \textit{et al.}, Hemodynamic regulation allows stable growth of microvascular networks, \href{https://doi.org/10.1073/pnas.2310993121}{Proc. Natl. Acad. Sci. USA \textbf{121}, e2310993121 (2024)}.
+\bibitem{Kotini2025} M. P. Kotini, L. Maggi, E. Schmelzer \textit{et al.}, An AmotL2--Yap1 module integrates flow and junctional mechanics to specify vascular pruning hotspots, \href{https://doi.org/10.1101/2025.11.19.689183}{bioRxiv 2025.11.19.689183 (2025)}.
+\end{thebibliography}
+\end{document}

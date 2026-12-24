@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+*.so
+.venv/
+out/
+logs/
+# results/bound is part of the release: it is the raw output cited in the paper
+results/*
+!results/bound/
+.pytest_cache/

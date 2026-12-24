@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: "If you use this code, please cite the article and this repository."
+title: "noria: code for 'A bypass limit on vessel survival in tumor angiogenesis'"
+version: 1.0.0
+date-released: 2026-12-24
+license: MIT
+repository-code: "https://github.com/Danpc11/noria"
+authors:
+  - family-names: Vázquez-Victorio
+    given-names: Genaro
+  - family-names: Cervera
+    given-names: Alejandra
+  - family-names: Tovar
+    given-names: Hugo
+  - family-names: Hernández-Lemus
+    given-names: Enrique
+  - family-names: Pérez-Calixto
+    given-names: Daniel
+    orcid: "https://orcid.org/0009-0004-3988-1260"

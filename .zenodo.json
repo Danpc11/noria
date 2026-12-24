@@ -1,0 +1,13 @@
+{
+  "title": "noria: code for 'A bypass limit on vessel survival in tumor angiogenesis'",
+  "version": "1.0.0",
+  "license": {"id": "MIT"},
+  "upload_type": "software",
+  "creators": [
+    {"name": "Vázquez-Victorio, Genaro"},
+    {"name": "Cervera, Alejandra"},
+    {"name": "Tovar, Hugo"},
+    {"name": "Hernández-Lemus, Enrique"},
+    {"name": "Pérez-Calixto, Daniel", "orcid": "0009-0004-3988-1260"}
+  ]
+}
