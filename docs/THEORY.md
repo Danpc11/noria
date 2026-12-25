@@ -1,0 +1,227 @@
+# The bypass limit: theory and what the code checks
+
+Companion to the manuscript *A bypass limit on vessel survival in tumor
+angiogenesis*. It states the model, the bound and its corollaries, says which
+program computes each number, and lists what is proved and what is only checked.
+
+Notation follows the manuscript: α for the cost exponent, w for the vessel
+weight. In the earlier papers of this group the same exponent appears as
+γ = b/2.
+
+---
+
+## 1. The model
+
+A network of N nodes and E vessels carries a flow fixed by Kirchhoff's laws. The
+vessel e has weight w_e, length ℓ_e and conductance C_e = w_e/ℓ_e. Each vessel
+adapts to the shear it feels, against the metabolic price of its own size:
+
+    ẇ_e = Γ_e [ ⟨Δ_e²⟩ − λ α c_e w_e^(α−1) ]
+
+with Δ_e the shear, ⟨·⟩ the average over the loads, and the cost
+
+    C = Σ_e c_e w_e^α,    α = b/2,    0 < α < 1.
+
+The exponent is concave in the physiological range: α = 1/2 for a cost
+proportional to the volume, α = 0.37 for arteries, α = 0.25 for a cost
+proportional to the surface. λ is the price of the budget, fixed when the budget
+is, and given when the price is.
+
+The bound holds for any rule that lowers D + λC, or D at fixed budget, so it is
+not a property of this particular dynamics. That includes a coupled mobility, as
+long as its symmetric part is positive definite, and it does not depend on the
+coefficients c_e: it holds for c_e = ℓ^(3b/2), for the length-extensive cost and
+for c_e = 1. Nor does it change if each vessel has a shear target of its own, at
+fixed price.
+
+## 2. Loop participation
+
+The quantity that decides everything is
+
+    T_e = C_e R_eff,e
+
+with R_eff,e the effective resistance between the two ends of e **in the whole
+network**, the vessel itself included. Equivalently T_e = 1/(1 + ρ_e), with ρ_e
+the ratio of the vessel's own resistance to that of everything else joining its
+two ends. T = 1 means there is no bypass and every drop of flow must cross the
+vessel. T → 0 means the bypass is so good that closing the vessel costs the
+network almost nothing.
+
+T is a purely anatomical quantity: it is computed from lengths and diameters,
+with no load and no parameter. In graph theory it is the leverage score, also
+called spanning edge centrality.
+
+Foster's theorem gives Σ_e T_e = N − 1 in any connected network, which is the
+check `run_reanimate.py` runs on measured data before reporting anything.
+
+## 3. The bound
+
+For 0 < α < 1, in every stable state and under any load:
+
+| | |
+|---|---|
+| fixed price | T_e ≥ (1−α)/2 |
+| fixed budget | T_e ≥ (1−α)/2 + (1+α) s_e/2 |
+
+with s_e the share of the budget held by e. In terms of ρ the first reads
+ρ_e ≤ (1+α)/(1−α), which is 1.67 for a surface cost, 2.17 for arteries, 3 for a
+volume cost, and tends to 1 as α → 0.
+
+**Proof.** In x = ln w the second variation of the objective is
+
+    H(z) = 2 zᵀMz − (1−α) Σ_e p_e z_e²
+
+with p_e the power dissipated in e, M_ee = p_e T_e and M·1 = p. Taking z = 1_e
+gives the fixed-price bound. Taking z = 1_e − s_e·1, which satisfies Σ p z = 0
+and so respects the budget, gives the fixed-budget one. The load enters only
+through p_e and cancels.
+
+`check_proof.py` compares those second derivatives against finite differences,
+for the flow and for the pressure formulation, and the error stays below 1e-8.
+
+### What "stable" means
+
+Stable means that the state attracts every nearby state, from which it follows
+that it is a local minimum. A vessel below the bound makes **the network**
+unstable; it is not always that vessel that closes. The bound is a necessary
+condition, not a sufficient one, and it assumes a steady state.
+
+With prescribed pressures the fixed-price bound holds with the fixed-pressure
+nodes set to zero: that resistance is never larger, so T < (1−α)/2 violates it
+too. A vessel made of segments in series counts as one vessel only if there is no
+load at its interior nodes.
+
+## 4. Corollary: how many loops a network can keep
+
+Summing the bound over the vessels and using Foster's theorem:
+
+    E − N + 1 ≤ (N − 2)(1+α)/(1−α)
+
+A network under shear adaptation cannot keep more loops than that, whatever its
+geometry. It is the first bound on vascular redundancy that needs no parameter
+beyond the cost exponent.
+
+## 5. Vessels a signal can hold below the limit
+
+A local signal S_e(w_e) adds a push of its own. With η = −dlnS/dlnw and
+φ = S/(G+S), where G is the shear term, the stability condition becomes
+
+    2T(1−φ) + ηφ ≥ 1−α
+
+A vessel below the geometric bound therefore needs **η > 1−α**, whatever the
+intensity of the signal. The signal can keep a vessel alive only if it grows
+fast enough as the vessel shrinks; a strong but flat signal cannot.
+
+At fixed budget the exact condition carries a correction of order s_e; the
+Methods of the manuscript give it.
+
+A signal that is transported, or shared by several vessels, does not derive from
+a potential. There the condition is checked numerically, not proved.
+
+## 6. The metabolic signal of a tumor
+
+Taking the metabolic stimulus of Pries, Secomb and Gaehtgens (1998),
+
+    S_e = S0 ln(1 + D/Q_e)
+
+with D the demand and Q_e the flow. If only vessel e changes, Q ∝ w^(1−T), so
+
+    η = (1−T) x / [(1+x) ln(1+x)],    x = D/Q
+
+That has two regimes:
+
+* A vessel with a good bypass (T → 0) satisfies η > 1−α while D/Q < 3.92 at
+  α = 1/2, or < 1.74 at α = 0.37. The signal holds it.
+* A vessel with no bypass (T = 1) has η = 0. The signal can give at most (1+α)/2
+  of its push, and cannot rescue it.
+
+So the same signal that keeps a well bypassed vessel open is useless to the
+vessel that is taking over the flow. That is the asymmetry the manuscript builds
+the tumor argument on.
+
+## 7. What each program computes
+
+| program | what it does |
+|---|---|
+| `bound.py` | loop participation, relaxation of the adaptation law, second variation |
+| `check_proof.py` | the second derivatives of the proof against finite differences |
+| `run_bound.py` | the campaigns of Figs. 2 and 3 |
+| `run_pre_states.py` | the bound on the optimal states of the earlier PRE paper |
+| `run_fate.py` | whether T forecasts early which vessel survives in a dense plexus |
+| `run_removal.py` | what closes when the signal is removed |
+| `run_tumor.py` | tumor angiogenesis and blockade of the signal |
+| `run_collapse.py` | continuation to the vessel that takes over the flow |
+| `run_blockade.py` | loops per vessel in the treated MC38 and KPL-4 tumors |
+| `run_real.py` | the measured networks of T. W. Secomb |
+| `run_reanimate.py` | the whole tumor of the REANIMATE dataset |
+| `run_diam.py` | whether diameter alone identifies vessels below the limit |
+| `bypass_test.py` | applies the test to any list of vessels, from a csv or a Secomb .dat |
+| `make_figures.py` | every figure of the manuscript |
+
+## 8. What the checks give
+
+**Simulated networks** (`run_bound.py`, 12 networks per condition): 61,088
+vessels, 0 violations. With a signal, 12,413 vessels below the bound and none
+with η ≤ 1−α.
+
+**Optima of the earlier paper** (`run_pre_states.py`): 13,166 states, 2,061,888
+channels in networks with loops, 0 violations, minimum ratio T/bound = 1.16. The
+1e-5 cutoff of that code has to be used; below it there are numerically dead
+channels.
+
+**Tumor campaign** (`run_tumor.py`, 48 networks, 21 demands, 1008 states): 6867
+vessels below the limit, all with η > 1−α; on blocking the signal, 6851 close.
+Above the limit, 1403 of 47,586 close.
+
+**Collapse** (`run_collapse.py`, 24 networks): the vessel that takes over has T
+between 0.35 and 1, with the signal condition almost at equality (median absolute
+difference 0.07 and 0.06).
+
+**Measured networks** (`run_real.py`): 380 of 3749 vessels in loops have
+T < 1/4. With b = 0.74 in arteries the bound is T = 0.315 and 526 of 3749 fall
+below it.
+
+**Whole tumor** (`run_reanimate.py`, `spatialGraph_RIN.am` from OSF ZH9EU):
+18,093 nodes, 26,118 vessels, 7.7 × 5.9 × 10.5 mm, voxel of 10.5 µm. Radii are
+taken point by point, so the resistance is integrated along each vessel and
+segments are not merged; 892 vessels return to their own node and are discarded.
+Foster gives 18,092 = N − 1. **16.2 % of the 21,327 vessels in loops are below
+the bound.** Controls: a 10 % error in the diameters gives 16.6 to 17.0 %; half a
+voxel on each radius, 20.3 %; only vessels wider than 2.5 voxels, 2.0 %; one
+vessel per parallel group, 13.2 %; contracting those shorter than two diameters,
+16.5 %; constant viscosity, 14.4 %.
+
+**T is not a forecast.** In a dense plexus (`run_fate.py`) T gives AUC 0.61 to
+0.66 for which vessel survives, against 0.75 to 0.77 for the flow. The bound says
+which vessels cannot be held, not which one will close first.
+
+## 9. Open points
+
+* **Exchanging conductances in the whole tumor gives 13.2 % below the bound
+  (P = 0.05), that is more than chance, not fewer.** That is the opposite
+  direction to the FaDu network. It is reported as an open question, not
+  explained.
+* In the simulations the limit cannot be told apart from caliber, because every
+  sprout starts at the same size: AUC is 1.000 for T, for size and for flow
+  alike. The separation appears only in measured networks, where among the
+  thinnest quartile the fraction below the limit runs from 18 % to 48 % across
+  datasets.
+* The bound with a signal is proved only for a local signal. Transported and
+  shared signals are checked numerically.
+
+## 10. Precedent
+
+Appendix A of Pries, Secomb and Gaehtgens (1998) already contains this bound in
+its simplest case. For a single segment fed at constant pressure through a fixed
+resistance R0, with r = R0/R_e, their stability condition under shear alone is
+r > 1/3. In the present notation the only external path between the ends of the
+vessel is R0, so R_eff = R_e R0/(R_e + R0) and T = r/(1+r). Their r > 1/3 is then
+exactly **T > 1/4**, which is (1−α)/2 at α = 1/2. The correspondence is not
+accidental: their constant shear target is that of a cost proportional to the
+volume. They also require k_m > 1/4 for stability with a metabolic signal at
+fixed pressure, which is the analogue of η > 1−α in the case T = 0.
+
+This is verified numerically with `bound.solve`, and it is cited in the
+manuscript as a precedent, not as a result of ours. What is new here is that the
+condition holds for any vessel of any network, under any load, with any concave
+cost, and that T is computable from the anatomy alone.

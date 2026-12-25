@@ -4,7 +4,10 @@ __pycache__/
 .venv/
 out/
 logs/
+.pytest_cache/
+# the working notebook of the exploratory model stays local
+docs/FORMALISM.md
+docs/FORMALISMO.md
 # results/bound is part of the release: it is the raw output cited in the paper
 results/*
 !results/bound/
-.pytest_cache/

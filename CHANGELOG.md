@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.0.2 (2026-12-25)
+
+The documentation now describes the model of the manuscript.
+
+- `docs/THEORY.md`, new: the bypass limit. The model, loop participation and its
+  Foster check, the bound at fixed price and at fixed budget with its proof, the
+  corollary on how many loops a network can keep, the condition a local signal
+  must meet to hold a vessel below the limit, the two regimes of the metabolic
+  signal of Pries, Secomb and Gaehtgens, what each program computes, what the
+  checks give, the open points and the 1998 precedent.
+- `docs/FORMALISMO.md` and its translation `docs/FORMALISM.md` removed from the
+  repository. It was the working notebook of the exploratory model, kept by the
+  author locally.
+- `README.md` rewritten around the manuscript. The exploratory model keeps a
+  section of its own, pointing to `docs/MODEL.md`, `docs/LITERATURE.md` and
+  `docs/CAMPAIGN.md`.
+
+No code changes.
+
 ## 1.0.1 (2026-12-24)
 
 The whole repository is now in English.
