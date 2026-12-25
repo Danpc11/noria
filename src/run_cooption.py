@@ -1,25 +1,25 @@
 """
-exp_cooption.py — Experimento 2: cooptacion de vasos del huesped.
+exp_cooption.py - Experiment 2: cooption of host vessels.
 
-Es el ingrediente que el modelo no tenia y al que el propio trabajo de glioma
-atribuye los vasos grandes. Dos fallos documentados del modelo dependen de el:
+It is the ingredient the model did not have and to which the glioma work itself
+attributes the large vessels. Two documented failures of the model depend on it:
 
-  (i) a presupuesto igual el brazo morfogenico APLANA la jerarquia de calibres
-      (d_max baja), mientras la imagen reporta d_max 27,16 -> 57,60 -> 186,22 um;
-  (ii) la red relajada abolia por completo la hipoxia (<m> -> 0), de modo que el
-      brazo morfogenico se apagaba solo y Theta = 0 salia trivialmente.
+  (i) at equal budget the morphogenic arm FLATTENS the hierarchy of calibers
+      (d_max falls), while the imaging reports d_max 27.16 -> 57.60 -> 186.22 um;
+  (ii) the relaxed network abolished the hypoxia completely (<m> -> 0), so that the
+      morphogenic arm switched itself off and Theta = 0 came out trivially.
 
-Montaje. Un camino de aristas que cruza el dominio es el vaso del huesped:
-  - suelo propio: no puede adelgazar por debajo de su calibre anfitrion;
-  - FUERA del presupuesto endotelial: el tumor no lo fabrica, lo encuentra;
-  - precio propio nu_h CALIBRADO para que en el estadio temprano este
-    exactamente en su punto de consigna, de modo que no introduce ningun mando
-    libre ajustable.
-Al crecer el caudal que lo atraviesa se dilata solo, y como chi(k) -> 0 en vaso
-grande, transporta sin entregar: la paradoja de perfusion con un sustrato.
+Setup. A path of edges crossing the domain is the host vessel:
+  - a floor of its own: it cannot thin below its host caliber;
+  - OUTSIDE the endothelial budget: the tumor does not build it, it finds it;
+  - a price of its own nu_h CALIBRATED so that at the early stage it is
+    exactly at its set point, so that it introduces no free adjustable
+    knob.
+As the flow through it grows it dilates by itself, and since chi(k) -> 0 in a large
+vessel, it transports without delivering: the perfusion paradox with a substrate.
 
-Estadios: el presupuesto endotelial del tumor crece (x1, x2, x4) con el
-huesped fijo. Control pareado: el mismo barrido sin huesped.
+Stages: the endothelial budget of the tumor grows (x1, x2, x4) with the
+host fixed. Paired control: the same sweep without a host.
 """
 import argparse
 import json
@@ -33,7 +33,7 @@ D_MAX_REF_UM = 27.16   # Sci Adv 10.1126/sciadv.adw8330, estadio temprano
 
 
 def calibrate_nu_h(model, k, host):
-    """nu_h tal que el huesped este en su punto de consigna en este estado."""
+    """nu_h such that the host is at its set point in this state."""
     st = model.state(k, full=False)
     g = model.gamma
     val = st["q2"][host] / k[host] ** 2 / (g * k[host] ** (g - 1.0))
@@ -41,9 +41,9 @@ def calibrate_nu_h(model, k, host):
 
 
 def calibrate_Otarget(model, k, frac_hyp=0.5):
-    """O* fijado como el cuantil de O2 que deja `frac_hyp` de tejido hipoxico EN
-    EL MISMO ESTADO en que luego se evalua. La calibracion cruzada entre dos
-    estados distintos es exactamente el artefacto de §8.2 del borrador."""
+    """O* set as the quantile of O2 that leaves `frac_hyp` of tissue hypoxic IN
+    THE SAME STATE in which it is later evaluated. Cross-calibration between two
+    different states is exactly the artifact of §8.2 of the draft."""
     model.Otarget = 1e9
     st = model.state(k, full=True)
     model.Otarget = float(np.quantile(st["O"], frac_hyp))
@@ -76,17 +76,17 @@ def run(nx=12, ny=12, b=1.0, lam_mult=2.0, stages=(1.0, 2.0, 4.0),
         if with_host:
             m.nu_h = nu_h if nu_h is not None else calibrate_nu_h(m, k, host)
             nu_h = m.nu_h
-        # (1) estado reciproco de referencia del estadio
+        # (1) reciprocal reference state of the stage
         k = m.solve_to_rest(k.copy(), max_steps=max_steps)["k"]
         if Otarget is None:
             Otarget = calibrate_Otarget(m, k, frac_hyp)
         m.Otarget = Otarget
         st0 = m.state(k, full=True)
-        # escala de equilibrio entre los dos brazos, medida en este estado
+        # equilibrium scale between the two arms, measured in this state
         shear = m.eta * st0["q2"] / k ** 2
         lam_eq = float(np.median(np.abs(shear[m.live(k)])) /
                        max(np.median(np.abs(st0["m"][m.live(k)])), 1e-12))
-        # (2) se enciende el brazo morfogenico
+        # (2) the morphogenic arm is switched on
         m2 = NoriaModel(net, V1 * mult, gamma=gamma, lam=lam_mult * lam_eq,
                        kmin=1e-10, kc=kc, Otarget=Otarget,
                        host_mask=host, host_floor=k_host0 if with_host else None,

@@ -1,35 +1,35 @@
 """
-noria.py — Nucleo del paquete NORIA (remodelado vascular no reciproco).
+noria.py - core of the NORIA package (non-reciprocal vascular remodeling).
 
-Cambios respecto de vasculo.py (los tres que importan):
+Changes with respect to vasculo.py (the three that matter):
 
-  (1) JACOBIANO ANALITICO. El jacobiano por diferencias finitas de un campo
-      con regla de congelacion no es fiable cerca del suelo de poda: es el
-      origen documentado de los tres autovalores positivos espurios. Aqui el
-      jacobiano se deriva en cerrado, incluida la cadena
-          k -> Q -> O2 -> hipoxia -> morfogeno -> k
-      y el multiplicador de presupuesto. El unico ingrediente no suave
-      (max(0, O*-O) y el suelo de poda) entra como mascara explicita, de modo
-      que se sabe exactamente donde el campo no es diferenciable.
+  (1) ANALYTIC JACOBIAN. The finite-difference Jacobian of a field with a
+      freezing rule is not reliable near the pruning floor: it is the
+      documented origin of the three spurious positive eigenvalues. Here the
+      Jacobian is derived in closed form, including the chain
+          k -> Q -> O2 -> hypoxia -> morphogen -> k
+      and the budget multiplier. The only non-smooth ingredient
+      (max(0, O*-O) and the pruning floor) enters as an explicit mask, so
+      that it is known exactly where the field is not differentiable.
 
-  (2) PRESUPUESTO DURO SIN ZOMBIS. En v1, project() reescalaba TODAS las
-      aristas, incluidas las congeladas en kmin; con s>1 eso las levantaba por
-      encima del suelo, las descongelaba y les permitia regresar. Esa es la
-      hipotesis principal del desacuerdo 127 vs 254 aristas vivas entre los dos
-      solvers. Aqui la muerte es absorbente (mascara `dead` persistente) y la
-      reproyeccion solo toca aristas vivas y no anfitrionas.
+  (2) HARD BUDGET WITHOUT ZOMBIES. In v1, project() rescaled EVERY edge,
+      including those frozen at kmin; with s>1 that lifted them above the
+      floor, unfroze them and let them come back. That is the main
+      hypothesis for the disagreement 127 vs 254 live edges between the two
+      solvers. Here death is absorbing (a persistent `dead` mask) and the
+      reprojection touches only live, non-host edges.
 
-  (3) COOPTACION. Un subconjunto H de aristas representa vasos del huesped
-      preexistentes. No se pagan con el presupuesto endotelial del tumor
-      (no entran en V), tienen suelo propio (no pueden adelgazar por debajo de
-      su calibre anfitrion) y siguen una regla de cizalla con precio propio
-      nu_h calibrado al estadio temprano. Al crecer el caudal que atraviesan,
-      se dilatan: es el mecanismo que falta para reproducir d_max 27 -> 186 um
-      y para que la hipoxia persista (chi(k) -> 0 en vaso grande => transporta
-      y no entrega).
+  (3) COOPTION. A subset H of edges represents pre-existing host vessels.
+      They are not paid for out of the endothelial budget of the tumor
+      (they do not enter V), they have a floor of their own (they cannot thin
+      below their host caliber) and they follow a shear rule with a price of
+      their own, nu_h, calibrated at the early stage. As the flow through them
+      grows, they dilate: it is the missing mechanism for reproducing
+      d_max 27 -> 186 um and for the hypoxia to persist (chi(k) -> 0 in a large
+      vessel => it transports and does not deliver).
 
-Convenio: k_e conductividad intrinseca (prop. a r^4), C_e = k_e/l_e,
-          coste metabolico l_e k_e^gamma, gamma = b/2, x_bifurc = 2 + b.
+Convention: k_e intrinsic conductivity (prop. to r^4), C_e = k_e/l_e,
+            metabolic cost l_e k_e^gamma, gamma = b/2, x_bifurc = 2 + b.
 """
 from __future__ import annotations
 
@@ -39,23 +39,23 @@ import scipy.sparse.linalg as spla
 from scipy.linalg import eig, qr
 
 
-# ----------------------------------------------------------------- geometria
+# ----------------------------------------------------------------- geometry
 def triangular_lattice(nx=12, ny=12, periodic_y=False):
-    """Enrejado triangular. Con periodic_y las filas se cierran sobre si mismas.
+    """Triangular lattice. With periodic_y the rows close on themselves.
 
-    Por que periodico en la transversal: el morfogeno generado en el borde del
-    dominio alcanza una fraccion apreciable del interior (con lm_rel = 0.3,
-    un tercio del dominio), de modo que en enrejados abiertos la "interfaz"
-    que gobierna la dinamica es la frontera EXTERNA y no una interfaz tisular
-    (FORMALISMO 16.5). Cerrando la direccion transversal quedan solo dos
-    bordes -entrada arterial y salida- que es lo que un corte de tejido
-    perfundido tiene de verdad.
+    Why periodic in the transverse direction: the morphogen generated at the
+    boundary of the domain reaches an appreciable fraction of the interior
+    (with lm_rel = 0.3, a third of the domain), so that on open lattices the
+    "interface" that governs the dynamics is the EXTERNAL boundary and not a
+    tissue interface (FORMALISM 16.5). Closing the transverse direction leaves
+    only two boundaries, the arterial inlet and the outlet, which is what a
+    slice of perfused tissue really has.
 
-    Requiere ny par para que la paridad del desplazamiento de fila case al
-    cerrar el cilindro.
+    It requires an even ny so that the parity of the row shift matches on
+    closing the cylinder.
     """
     if periodic_y and ny % 2:
-        raise ValueError("periodic_y requiere ny par (paridad de las filas)")
+        raise ValueError("periodic_y requires an even ny (parity of the rows)")
     pos, idx = [], {}
     for j in range(ny):
         for i in range(nx):
@@ -76,7 +76,7 @@ def triangular_lattice(nx=12, ny=12, periodic_y=False):
 
 
 class Net:
-    """Geometria + operadores constantes + ensemble de demanda fluctuante."""
+    """Geometry + constant operators + ensemble of fluctuating demand."""
 
     def __init__(self, nx=12, ny=12, n_real=None, seed=0, stationary=False,
                  periodic_y=False):
@@ -86,7 +86,7 @@ class Net:
         self.N, self.E = len(self.pos), len(self.edges)
         self.nx, self.ny = nx, ny
         d = self.pos[self.edges[:, 0]] - self.pos[self.edges[:, 1]]
-        if self.periodic_y:            # convencion de imagen minima en y
+        if self.periodic_y:            # minimum-image convention in y
             d[:, 1] -= self.Ly * np.round(d[:, 1] / self.Ly)
         self.l = np.linalg.norm(d, axis=1)
         self.mid = 0.5 * (self.pos[self.edges[:, 0]] + self.pos[self.edges[:, 1]])
@@ -109,18 +109,18 @@ class Net:
 
         if stationary:
             self.q = np.full(self.N, -1.0 / (self.N - 1)); self.q[self.inlet] = 1.0
-            # DEMANDA ESTACIONARIA DISTRIBUIDA: una sola realizacion con la
-            # fuente arterial y TODOS los sumideros a la vez. Es la carga
-            # clasica de Hu-Cai / Ronellenfitsch, que a gamma > 1 sostiene
-            # bucles: permite comparar carga estacionaria y fluctuante a igual
-            # topologia, cosa imposible con una sola pareja fuente-sumidero,
-            # donde el optimo es siempre un arbol.
+            # STATIONARY DISTRIBUTED DEMAND: a single realization with the
+            # arterial source and ALL the sinks at once. It is the classical
+            # Hu-Cai / Ronellenfitsch load, which at gamma > 1 sustains
+            # loops: it allows stationary and fluctuating loads to be compared
+            # at equal topology, which is impossible with a single
+            # source-sink pair, where the optimum is always a tree.
             self.Qmat = self.q[self.keep][:, None].copy()
             self.M = 1
             self.stationary = True
             return
         self.stationary = False
-        # ensemble de Corson-Katifori: fuente fija, un sumidero distinto cada vez
+        # Corson-Katifori ensemble: fixed source, a different sink each time
         sinks = np.setdiff1d(np.arange(self.N), [self.inlet])
         if n_real is not None and n_real < len(sinks):
             sinks = np.sort(np.random.default_rng(seed).choice(
@@ -134,25 +134,25 @@ class Net:
         self.M = len(sinks)
 
     def set_sink_weights(self, w):
-        """Pesos de extraccion por sumidero: la realizacion j pasa a mover w_j.
+        """Extraction weights per sink: realization j now moves w_j.
 
-        Es el unico mando con el que entra DEMANDA NUEVA. En el ensemble de
-        Corson-Katifori cada nodo es sumidero en su propia realizacion, de modo
-        que subir w_j sube el caudal que cruza la red hacia el nodo j y, con el,
-        la caida de presion en su vecindad. Es la version de red de "el tumor
-        crece y el tejido nuevo pide perfusion": la angiogenesis la dispara
-        demanda nueva, no la reapertura de aristas en un campo de demanda fijo
-        (FORMALISMO 24.4).
+        It is the only knob through which NEW DEMAND enters. In the
+        Corson-Katifori ensemble every node is a sink in its own realization, so
+        that raising w_j raises the flow crossing the network toward node j and,
+        with it, the pressure drop in its neighborhood. It is the network
+        version of "the tumor grows and the new tissue asks for perfusion":
+        angiogenesis is triggered by new demand, not by the reopening of edges
+        in a fixed demand field (FORMALISM 24.4).
 
-        El presupuesto V0 NO se toca: lo que cambia es la carga, no el material.
+        The budget V0 is NOT touched: what changes is the load, not the material.
         """
         if getattr(self, "stationary", False):
-            raise ValueError("pesos por sumidero solo en el ensemble fluctuante")
+            raise ValueError("per-sink weights only in the fluctuating ensemble")
         w = np.asarray(w, float)
         if w.shape != (self.M,):
-            raise ValueError("w debe tener un peso por sumidero")
+            raise ValueError("w must have one weight per sink")
         if np.any(w < 0):
-            raise ValueError("los pesos de extraccion no pueden ser negativos")
+            raise ValueError("the extraction weights cannot be negative")
         self.w_sink = w
         Qm = np.zeros((self.N, self.M))
         Qm[self.inlet, :] = w
@@ -160,9 +160,9 @@ class Net:
         self.Qmat = Qm[self.keep, :]
         return self.Qmat
 
-    # --------------------------------------------------------- geometria
+    # --------------------------------------------------------- geometry
     def boundary(self):
-        """Mascara de nodos de borde (grado menor que el del interior)."""
+        """Mask of boundary nodes (degree lower than that of the interior)."""
         deg = np.bincount(self.edges.ravel(), minlength=self.N)
         return deg < deg.max()
 
@@ -173,28 +173,28 @@ class Net:
         return ~self.boundary()
 
     def diffusion(self, ld_rel, lm_rel, kcons=1.0):
-        """D_O y D_m a partir de longitudes de difusion RELATIVAS AL DOMINIO.
+        """D_O and D_m from diffusion lengths RELATIVE TO THE DOMAIN.
 
-        Los operadores tisulares usan el laplaciano NO pesado del enrejado, de
-        modo que sqrt(D/k) es una longitud en PASOS DE RED. Con D fijo, al
-        crecer el enrejado la escala de difusion se encoge respecto al dominio y
-        cualquier barrido de tamano queda confundido. Aqui se especifica la
-        longitud como fraccion del lado del dominio y se devuelve el D que la
-        realiza a cada tamano:
+        The tissue operators use the UNWEIGHTED Laplacian of the lattice, so
+        that sqrt(D/k) is a length in NETWORK STEPS. With D fixed, as the
+        lattice grows the diffusion scale shrinks relative to the domain and any
+        size sweep is confounded. Here the length is specified as a fraction of
+        the side of the domain and the D that realizes it at each size is
+        returned:
 
-            l_pasos = ld_rel * L,  L = lado del dominio en pasos
-            D_O = kcons * l_pasos^2,   D_m = l_pasos^2   (el de m tiene k = 1)
+            l_steps = ld_rel * L,  L = side of the domain in steps
+            D_O = kcons * l_steps^2,   D_m = l_steps^2   (that of m has k = 1)
         """
         L = float(max(self.nx - 1, 1))
         return kcons * (ld_rel * L) ** 2, (lm_rel * L) ** 2
 
-    # --------------------------------------------------------- cooptacion
+    # --------------------------------------------------------- cooption
     def host_path(self, frac_y=0.5):
-        """Camino de aristas que cruza el dominio: el vaso del huesped cooptado.
+        """Path of edges crossing the domain: the coopted host vessel.
 
-        Devuelve una mascara booleana sobre aristas. Se construye como el
-        camino mas corto (en longitud euclidea) desde la entrada arterial hasta
-        el nodo mas lejano en x a la altura `frac_y` del dominio.
+        It returns a boolean mask over edges. It is built as the shortest path
+        (in Euclidean length) from the arterial inlet to the node farthest in x
+        at the height `frac_y` of the domain.
         """
         import heapq
         target = int(np.argmin(
@@ -226,7 +226,7 @@ class Net:
         return mask
 
 
-# ------------------------------------------------------------------ modelo
+# ------------------------------------------------------------------- model
 def chi(k, kc):
     return 1.0 / (1.0 + (k / kc) ** 2)
 
@@ -237,11 +237,11 @@ def dchi(k, kc):
 
 
 class NoriaModel:
-    """dk/dt = [cizalla + lam*morfogeno] - multiplicador de presupuesto.
+    """dk/dt = [shear + lam*morphogen] - budget multiplier.
 
-    Aristas libres: presupuesto duro V = sum_{libres} l k^gamma = V0.
-    Aristas anfitrionas (cooptadas): regla de cizalla con precio propio nu_h,
-    fuera del presupuesto, con suelo k >= host_floor.
+    Free edges: hard budget V = sum_{free} l k^gamma = V0.
+    Host (coopted) edges: a shear rule with a price of their own, nu_h,
+    outside the budget, with a floor k >= host_floor.
     """
 
     def __init__(self, net: Net, V0, gamma=0.5, lam=0.0, eta=1.0, kc=0.5,
@@ -253,70 +253,70 @@ class NoriaModel:
         self.kc, self.D_O, self.kcons, self.D_m = kc, D_O, kcons, D_m
         self.Otarget, self.beta = Otarget, beta
         self.kmin, self.V0, self.drive = kmin, float(V0), drive
-        # kmax puede ser escalar o un vector por arista: un tope por arista es
-        # como se modela la oclusion del lecho peritumoral (compresion mecanica
-        # por la masa tumoral), que es un ingrediente OPCIONAL y se declara como
-        # tal, no un ajuste encubierto.
+        # kmax can be a scalar or a per-edge vector: a per-edge cap is how the
+        # occlusion of the peritumoral bed is modeled (mechanical compression by
+        # the tumor mass), which is an OPTIONAL ingredient and is declared as
+        # such, not a hidden adjustment.
         self.kmax = np.asarray(kmax, float) * np.ones(net.E) if np.ndim(kmax) == 0 else np.asarray(kmax, float)
-        # --- operadores tisulares. "graph" usa el laplaciano NO pesado del
-        # grafo de la red: la longitud de difusion queda en pasos de red y con
-        # una constante geometrica no fijada (FORMALISMO 15.1). "fem" usa P1
-        # sobre los triangulos del enrejado, con masa consistente, de modo que
-        # sqrt(D/k) es una longitud fisica del dominio.
+        # --- tissue operators. "graph" uses the UNWEIGHTED Laplacian of the
+        # graph of the network: the diffusion length stays in network steps and
+        # with a geometric constant that was never fixed (FORMALISM 15.1).
+        # "fem" uses P1 on the triangles of the lattice, with a consistent mass
+        # matrix, so that sqrt(D/k) is a physical length of the domain.
         self.tissue = str(tissue)
         if self.tissue == "fem":
             from fem_tissue import assemble
             K, Mm, self._tris, self._area = assemble(net)
             self._K_fem, self._M_fem = K, Mm
             self.lu_m = spla.splu((Mm + D_m * K).tocsc())
-            self._Mh = Mm                 # h es un CAMPO: entra pesado por M
+            self._Mh = Mm                 # h is a FIELD: it enters weighted by M
         elif self.tissue == "graph":
             self.lu_m = spla.splu((sp.eye(net.N) + D_m * net.Llat).tocsc())
             self._Mh = None
         else:
-            raise ValueError("tissue debe ser 'graph' o 'fem'")
+            raise ValueError("tissue must be 'graph' or 'fem'")
         self.kcons_vec = float(kcons) * np.ones(net.N)
         self._build_O()
         self.host = np.zeros(net.E, dtype=bool) if host_mask is None else np.asarray(host_mask, bool)
         self.free = ~self.host
         self.host_floor = host_floor
         self.nu_h = float(nu_h)
-        # --- coste de pared (Marchesi, arXiv:2603.13687). El coste deja de ser
-        # homogeneo: g(k) = k^gamma + c_wall * k^gamma_w con gamma_w = (1+p)/4
-        # (pared ~ r^(1+p), k ~ r^4). Por el teorema de Cauchy la homogeneidad
-        # es necesaria y suficiente para que exista un exponente de bifurcacion
-        # UNIVERSAL: con c_wall > 0, x deja de ser 2+b y pasa a depender del
-        # caudal. c_wall = 0 recupera exactamente el modelo anterior.
+        # --- wall cost (Marchesi, arXiv:2603.13687). The cost stops being
+        # homogeneous: g(k) = k^gamma + c_wall * k^gamma_w with
+        # gamma_w = (1+p)/4 (wall ~ r^(1+p), k ~ r^4). By the Cauchy theorem,
+        # homogeneity is necessary and sufficient for a UNIVERSAL bifurcation
+        # exponent to exist: with c_wall > 0, x stops being 2+b and comes to
+        # depend on the flow. c_wall = 0 recovers the previous model exactly.
         self.c_wall = float(c_wall)
         self.gamma_w = (1.0 + float(p_wall)) / 4.0
-        # --- respuesta conducida (Pries & Secomb). El morfogeno tisular es un
-        # canal isotropo; el canal fisiologico conocido propaga la senal
-        # metabolica AGUAS ARRIBA por la pared del vaso. Ese operador es
-        # intrinsecamente direccional, luego no simetrizable: es una fuente de
-        # no reciprocidad mas fuerte y mejor documentada que la difusion.
-        # rho_cond in [0,1) es el ALCANCE de la propagacion aguas arriba
-        # (radio espectral de W <= 1 por ser subestocastica por filas, luego
-        # I - rho W es invertible si rho < 1); w_cond es su GANANCIA. Separarlos
-        # es necesario: con un solo parametro el limite rho -> 0 no devuelve el
-        # modelo sin canal conducido, sino el modelo con una copia local de la
-        # hipoxia sumada al morfogeno.
+        # --- conducted response (Pries & Secomb). The tissue morphogen is an
+        # isotropic channel; the known physiological channel propagates the
+        # metabolic signal UPSTREAM along the vessel wall. That operator is
+        # intrinsically directional, hence not symmetrizable: it is a source of
+        # non-reciprocity stronger and better documented than diffusion.
+        # rho_cond in [0,1) is the RANGE of the upstream propagation (spectral
+        # radius of W <= 1 because it is row-substochastic, hence I - rho W is
+        # invertible if rho < 1); w_cond is its GAIN. Separating them is
+        # necessary: with a single parameter the limit rho -> 0 does not return
+        # the model without a conducted channel, but the model with a local copy
+        # of the hypoxia added to the morphogen.
         if not (0.0 <= float(rho_cond) < 1.0):
-            raise ValueError("rho_cond debe estar en [0, 1)")
+            raise ValueError("rho_cond must lie in [0, 1)")
         self.rho_cond = float(rho_cond)
         self.w_cond = float(w_cond)
         self._Wup = None
-        self.dead = np.zeros(net.E, dtype=bool)   # muerte absorbente
+        self.dead = np.zeros(net.E, dtype=bool)   # absorbing death
         self._GO = None
         self._Gm = None
 
-    # -------------------------------------------- consumo tisular de oxigeno
+    # ------------------------------------------- tissue oxygen consumption
     def _build_O(self):
-        """Factoriza el operador de oxigeno con el consumo nodal vigente."""
+        """Factorizes the oxygen operator with the current nodal consumption."""
         n = self.net
         kcv = self.kcons_vec
         if self.tissue == "fem":
-            # coeficiente variable manteniendo la simetria; con kcv constante
-            # devuelve exactamente kcons * M
+            # variable coefficient keeping the symmetry; with constant kcv it
+            # returns exactly kcons * M
             r = np.sqrt(kcv)
             Mk = sp.diags(r) @ self._M_fem @ sp.diags(r)
             self.lu_O = spla.splu((Mk + self.D_O * self._K_fem).tocsc())
@@ -326,27 +326,27 @@ class NoriaModel:
         self._Gm = None
 
     def set_consumption(self, kc_field):
-        """Consumo de oxigeno por nodo. El tumor NO es solo demanda de
-        perfusion: es tejido que consume mas oxigeno del que recibe.
+        """Oxygen consumption per node. The tumor is NOT only perfusion demand:
+        it is tissue that consumes more oxygen than it receives.
 
-        Subir solo el peso de extraccion del sumidero (`Net.set_sink_weights`)
-        sube el caudal y, como en este modelo la fuente de oxigeno es
-        s = beta |Q| l chi(k), sube tambien la oxigenacion: la hipoxia CAE y
-        con ella la senal angiogenica. Ese es un cortocircuito hidraulico, no
-        angiogenesis. El tumor se modela subiendo las dos cosas a la vez: el
-        consumo (que sube la hipoxia y el morfogeno) y la demanda de perfusion
-        (que sube la cizalla).
+        Raising only the extraction weight of the sink (`Net.set_sink_weights`)
+        raises the flow and, since in this model the oxygen source is
+        s = beta |Q| l chi(k), it raises the oxygenation too: the hypoxia FALLS
+        and with it the angiogenic signal. That is a hydraulic shunt, not
+        angiogenesis. The tumor is modeled by raising both things at once: the
+        consumption (which raises the hypoxia and the morphogen) and the
+        perfusion demand (which raises the shear).
         """
         self.kcons_vec = np.asarray(kc_field, float) * np.ones(self.net.N)
         if np.any(self.kcons_vec <= 0):
-            raise ValueError("el consumo debe ser positivo")
+            raise ValueError("the consumption must be positive")
         self.kcons = float(self.kcons_vec.mean())
         self._build_O()
         return self.kcons_vec
 
-    # ------------------------------------------------------------ densos
+    # ------------------------------------------------------------- dense
     def _dense_green(self):
-        """Operadores de Green tisulares en forma densa (para el jacobiano)."""
+        """Tissue Green operators in dense form (for the Jacobian)."""
         if self._GO is None:
             n = self.net.N
             I = np.eye(n)
@@ -354,7 +354,7 @@ class NoriaModel:
             self._Gm = np.column_stack([self.lu_m.solve(I[:, j]) for j in range(n)])
         return self._GO, self._Gm
 
-    # ------------------------------------------------- coste generalizado
+    # --------------------------------------------------- generalized cost
     def g_cost(self, k):
         v = k ** self.gamma
         if self.c_wall:
@@ -374,20 +374,20 @@ class NoriaModel:
                      * k ** (self.gamma_w - 2.0))
         return v
 
-    # --------------------------------------- respuesta conducida aguas arriba
+    # ------------------------------------------ upstream conducted response
     def upstream_matrix(self, Qmean):
-        """W[f, e] = fraccion del caudal de salida de la arista f que entra en
-        la arista e. La senal metabolica se propaga AGUAS ARRIBA:
+        """W[f, e] = fraction of the outflow of edge f that enters edge e.
+        The metabolic signal propagates UPSTREAM:
             S = d + rho * W S  =>  S = (I - rho W)^{-1} d.
-        W es subestocastica por filas y manifiestamente no simetrica."""
+        W is row-substochastic and manifestly non-symmetric."""
         n = self.net
         W = np.zeros((n.E, n.E))
         head = np.where(Qmean >= 0, n.edges[:, 1], n.edges[:, 0])
         tail = np.where(Qmean >= 0, n.edges[:, 0], n.edges[:, 1])
         q = np.abs(Qmean)
         for nd in range(n.N):
-            inc = np.where(head == nd)[0]          # aristas que entran al nodo
-            out = np.where(tail == nd)[0]          # aristas que salen del nodo
+            inc = np.where(head == nd)[0]          # edges entering the node
+            out = np.where(tail == nd)[0]          # edges leaving the node
             if len(inc) == 0 or len(out) == 0:
                 continue
             tot = q[out].sum()
@@ -402,13 +402,13 @@ class NoriaModel:
             f[self.host] = self.host_floor
         return f
 
-    # --------------------------------------------------------- estado
+    # ---------------------------------------------------------- state
     def state(self, k, full=True, cross=False):
         n = self.net
         k = np.clip(k, self.floor(), self.kmax)
         C = k / n.l
         Lr = n.Bk.T @ (C[:, None] * n.Bk)
-        lu = np.linalg.inv(Lr)                      # E ~ N, invertir es barato y reutilizable
+        lu = np.linalg.inv(Lr)                      # E ~ N, inverting is cheap and reusable
         P = lu @ n.Qmat
         Qall = C[:, None] * (n.Bk @ P) * self.drive
         q2 = (Qall ** 2).mean(axis=1)
@@ -433,20 +433,20 @@ class NoriaModel:
             out["T"] = C[:, None] * (n.Bk @ (lu @ n.Bk.T))
         return out
 
-    # --------------------------------------------------------- campo
+    # ---------------------------------------------------------- field
     def _mu(self, k, dr):
         g, l = self.gamma, self.net.l
-        fr = self.free & self.live(k)   # una arista en el suelo NO fija el
-                                        # multiplicador: w = l k^(g-1) diverge
-                                        # y una sola arista moribunda secuestra
-                                        # el presupuesto de toda la red.
+        fr = self.free & self.live(k)   # an edge at the floor does NOT set the
+                                        # multiplier: w = l k^(g-1) diverges
+                                        # and a single dying edge hijacks the
+                                        # budget of the whole network.
         w = l * self.dg_cost(k)
         num = float(np.sum(w[fr] * dr[fr]))
         den = self.eta * float(np.sum(l[fr] * self.dg_cost(k[fr]) ** 2))
         return num / max(den, 1e-300), num, den
 
     def raw_field(self, k, st=None):
-        """Campo antes de la mascara de congelacion (suave donde h>0 es fijo)."""
+        """Field before the freezing mask (smooth where h>0 is fixed)."""
         if st is None:
             st = self.state(k, full=(self.lam != 0.0))
         g = self.gamma
@@ -455,7 +455,7 @@ class NoriaModel:
             dr = dr + self.lam * st["m"]
         mu, _, _ = self._mu(k, dr)
         f = dr - self.eta * mu * self.dg_cost(k)
-        # anfitrionas: precio propio, fuera del presupuesto
+        # host edges: a price of their own, outside the budget
         if self.host.any():
             f[self.host] = (dr[self.host]
                             - self.eta * self.nu_h * self.dg_cost(k[self.host]))
@@ -470,19 +470,19 @@ class NoriaModel:
         f = np.where((k >= self.kmax * (1 - 1e-12)) & (f > 0), 0.0, f)
         return f
 
-    # --------------------------------------------- jacobiano analitico
+    # ----------------------------------------------- analytic Jacobian
     def jacobian(self, k, mask_frozen=True):
-        """dF/dk exacto en el estado k (con el patron de hipoxia h>0 congelado).
+        """Exact dF/dk at the state k (with the hypoxia pattern h>0 frozen).
 
-        Devuelve J (E x E). Las filas/columnas de aristas muertas o congeladas
-        se anulan si mask_frozen.
+        It returns J (E x E). The rows/columns of dead or frozen edges are
+        zeroed if mask_frozen.
         """
         n, g, eta, lam = self.net, self.gamma, self.eta, self.lam
         st = self.state(k, full=True, cross=True)
         k = st["k"]
         q2, qabs, T, S2, Ssg = st["q2"], st["qabs"], st["T"], st["S2"], st["Ssg"]
 
-        # d<Q^2>/dk  y  d<|Q|>/dk
+        # d<Q^2>/dk  and  d<|Q|>/dk
         dq2 = -2.0 * S2 * T / k[None, :]
         dq2[np.diag_indices(n.E)] += 2.0 * q2 / k
         dqa = -1.0 * Ssg * T / k[None, :]
@@ -501,10 +501,10 @@ class NoriaModel:
             dh = -act[:, None] * dO
             dm = n.A_en @ (Gm @ (dh if self._Mh is None else self._Mh @ dh))
             if self.w_cond:
-                # Senal conducida S = (I - rho W)^{-1} d. W depende de k por el
-                # reparto de caudal en cada nodo, de modo que su derivada NO es
-                # despreciable: con W congelada el jacobiano se desvia un 2 %
-                # de las diferencias finitas. Aqui se deriva tambien W.
+                # Conducted signal S = (I - rho W)^{-1} d. W depends on k
+                # through the flow apportionment at each node, so its derivative
+                # is NOT negligible: with W frozen the Jacobian departs by 2 %
+                # from finite differences. Here W is differentiated too.
                 Gc = np.linalg.inv(np.eye(n.E) - self.rho_cond * self._Wup)
                 Qm = st["Qall"].mean(axis=1)
                 dQm = -(Qm[None, :] / k[None, :]).repeat(n.E, 0) * 0.0
@@ -531,7 +531,7 @@ class NoriaModel:
                 dm = dm + Gc @ (self.w_cond * (n.A_en @ dh) + self.rho_cond * R)
             dr_dk = dr_dk + lam * dm
 
-        # multiplicador
+        # multiplier
         fr = self.free & self.live(k)
         dg, d2g = self.dg_cost(k), self.d2g_cost(k)
         w = n.l * dg
@@ -567,32 +567,32 @@ class NoriaModel:
             J[:, i] = (self.F(k + dk) - f0) / dk[i]
         return J
 
-    # ------------------------------- criterio de positividad real (pasividad)
+    # --------------------------------- positive-realness criterion (passivity)
     def passivity(self, k, tangent=True):
-        """Margen de estabilidad GARANTIZADA por positividad real.
+        """Margin of stability GUARANTEED by positive realness.
 
-        Escribe el jacobiano como  J = J_s - lam*K,  con J_s el brazo de cizalla
-        (gradiente proyectado) y K = M_tis * S' el lazo tisular. Tomando
-        P = diag(l/eta), que es la inversa de la metrica del flujo gradiente:
+        It writes the Jacobian as  J = J_s - lam*K,  with J_s the shear arm
+        (projected gradient) and K = M_tis * S' the tissue loop. Taking
+        P = diag(l/eta), which is the inverse of the metric of the gradient flow:
 
-            S := sym(P J_s) < 0        (el lazo abierto es estable)
+            S := sym(P J_s) < 0        (the open loop is stable)
             Q := sym(P K)
 
-        Si Q >= 0 el lazo es PASIVO y V = x^T P x es funcion de Liapunov para
-        TODO lam > 0: no hay Hopf a ninguna ganancia. Si Q tiene parte negativa,
-        la garantia se pierde en
+        If Q >= 0 the loop is PASSIVE and V = x^T P x is a Liapunov function for
+        EVERY lam > 0: there is no Hopf bifurcation at any gain. If Q has a
+        negative part, the guarantee is lost at
 
-            lam* = 1 / mu_max,   mu_max = mayor autovalor generalizado de
+            lam* = 1 / mu_max,   mu_max = largest generalized eigenvalue of
                                  (Q, -S),
 
-        que es una COTA INFERIOR rigurosa de la ganancia critica: por debajo de
-        lam* el punto fijo es estable con certificado, no por inspeccion del
-        espectro.
+        which is a rigorous LOWER BOUND on the critical gain: below lam* the
+        fixed point is stable with a certificate, not by inspection of the
+        spectrum.
 
-        A diferencia de Theta, lam* no tiene denominador que se anule cerca de
-        la bifurcacion, y tiene unidades de ganancia: es la "distancia al
-        regimen oscilatorio" medida sobre el mando fisico, no sobre un factor
-        inventado.
+        Unlike Theta, lam* has no denominator that vanishes near the
+        bifurcation, and it has units of gain: it is the "distance to the
+        oscillatory regime" measured on the physical knob, not on an invented
+        factor.
         """
         from scipy.linalg import eigh
         lam = self.lam
@@ -619,14 +619,14 @@ class NoriaModel:
                 A_s, A_k, P = Z.T @ A_s @ Z, Z.T @ A_k @ Z, Z.T @ P @ Z
         S = 0.5 * (P @ A_s + A_s.T @ P)
         Q = 0.5 * (P @ A_k + A_k.T @ P)
-        # El lazo abierto tiene modos casi neutros: a nx = 16 y 20 aparece UN
-        # autovalor positivo de orden 1e-6, del tamano del residuo de
-        # convergencia, que invalidaba el criterio entero. Se deflacta ese
-        # subespacio en vez de abandonar: se trabaja sobre los modos
-        # genuinamente disipativos.
+        # The open loop has nearly neutral modes: at nx = 16 and 20 ONE
+        # positive eigenvalue of order 1e-6 appears, the size of the
+        # convergence residual, which invalidated the whole criterion. That
+        # subspace is deflated instead of giving up: the work is done on the
+        # genuinely dissipative modes.
         wS, VS = eigh(S)
         scale = float(np.max(np.abs(wS)))
-        tol = 1e-6 * scale   # minima deflacion: solo modos NO disipativos
+        tol = 1e-6 * scale   # minimal deflation: only NON-dissipative modes
         keep = wS < -tol
         n_neutral = int((~keep).sum())
         if keep.sum() < 2:
@@ -648,18 +648,18 @@ class NoriaModel:
                     margin=float(1.0 / mu_max / lam)
                     if mu_max > 0 and lam > 0 else np.inf)
 
-    # ------------------------------------------------- orden-parametro
+    # -------------------------------------------------- order parameter
     def live(self, k, tol=1e-6):
         fl = self.floor()
         return (~self.dead) & (k > fl * (1 + tol))
 
     def hypoxic(self, k, interior_only=False):
-        """Conjunto hipoxico y su geometria, con O* tomado como esta: un
-        parametro FISICO. La fraccion hipoxica es aqui una SALIDA del modelo.
+        """Hypoxic set and its geometry, with O* taken as it is: a PHYSICAL
+        parameter. The hypoxic fraction is here an OUTPUT of the model.
 
-        `interior_only` excluye los nodos de borde del dominio: en enrejados
-        pequenos el borde es la mayoria de los nodos y contamina cualquier
-        medida de interfaz interna.
+        `interior_only` excludes the boundary nodes of the domain: on small
+        lattices the boundary is the majority of the nodes and contaminates any
+        measure of an internal interface.
         """
         st = self.state(k, full=True)
         hb = (st["h"] > 0)
@@ -672,19 +672,20 @@ class NoriaModel:
             e_ok = np.ones(self.net.E, bool)
         cut = hb[self.net.edges[:, 0]] != hb[self.net.edges[:, 1]]
         per = int(np.sum(cut & e_ok))
-        # perimetro adimensional: aristas de corte sobre aristas disponibles
+        # dimensionless perimeter: cut edges over available edges
         denom = max(int(e_ok.sum()), 1)
         return dict(frac=frac, perimeter=per, perim_rel=per / denom,
                     O_min=float(st["O"].min()), O_max=float(st["O"].max()),
                     Otarget=float(self.Otarget))
 
     def hypoxia_margin(self, k):
-        """Distancia relativa del estado a la frontera del conjunto hipoxico.
+        """Relative distance of the state to the boundary of the hypoxic set.
 
-        h = max(0, O* - O) no es diferenciable donde O = O*. El jacobiano usa la
-        mascara h > 0 congelada, lo que es legitimo SOLO si ningun nodo esta en
-        la frontera. Devuelve min_i |O_i - O*| / O*: si es ~0, el jacobiano es
-        una derivada lateral y Theta no es fiable en ese estado."""
+        h = max(0, O* - O) is not differentiable where O = O*. The Jacobian uses
+        the mask h > 0 frozen, which is legitimate ONLY if no node sits on the
+        boundary. It returns min_i |O_i - O*| / O*: if it is about 0, the
+        Jacobian is a one-sided derivative and Theta is not reliable in that
+        state."""
         st = self.state(k, full=True)
         if "O" not in st:
             return np.inf
@@ -698,9 +699,9 @@ class NoriaModel:
         return float(np.max(np.abs(self.F(k)[liv]) / k[liv]))
 
     def theta(self, k, tangent=True):
-        """Theta = max|Im mu| / max|Re mu| sobre la subred viva, en el espacio
-        tangente al presupuesto (se elimina la direccion de escalado uniforme
-        que la reproyeccion anula)."""
+        """Theta = max|Im mu| / max|Re mu| over the live subnetwork, in the
+        space tangent to the budget (the uniform scaling direction that the
+        reprojection annihilates is removed)."""
         J, st = self.jacobian(k)
         liv = self.live(k)
         if liv.sum() < 2:
@@ -721,16 +722,16 @@ class NoriaModel:
         den = max(np.max(np.abs(re)), 1e-300)
         res = self.kkt(k)
         marg = self.hypoxia_margin(k) if self.lam != 0.0 else np.inf
-        # La restriccion al tangente solo es legitima en el punto fijo: la
-        # identidad grad(V)^T J = -l g''(k) f tiene un segundo termino que se
-        # anula unicamente cuando f = 0. Por eso Theta viene con su residuo.
+        # The restriction to the tangent space is legitimate only at the fixed
+        # point: the identity grad(V)^T J = -l g''(k) f has a second term that
+        # vanishes only when f = 0. That is why Theta comes with its residual.
         return dict(theta=float(np.max(np.abs(im)) / den),
                     ncomplex=int(np.sum(np.abs(im) > 1e-12 * den)),
                     re_max=float(np.max(re)), nlive=int(liv.sum()), eigs=ev,
                     kkt=res, hyp_margin=marg,
                     trustworthy=bool(res < 1e-5 and marg > 1e-6))
 
-    # ------------------------------------------------------ topologia
+    # ------------------------------------------------------- topology
     def b1(self, k):
         liv = self.live(k)
         import collections
@@ -752,15 +753,15 @@ class NoriaModel:
         comp = len({find(u) for u in nodes}) if nodes else 0
         return int(m - len(nodes) + comp)
 
-    # --------------------------------------------------- reproyeccion
+    # --------------------------------------------------- reprojection
     def project(self, k):
-        """Reproyeccion exacta al presupuesto. SOLO sobre aristas libres y
-        vivas: las muertas quedan muertas (muerte absorbente), las anfitrionas
-        no se pagan con el presupuesto del tumor."""
+        """Exact reprojection onto the budget. ONLY over free and live edges:
+        the dead stay dead (absorbing death), the host edges are not paid for
+        out of the budget of the tumor."""
         fl = self.floor()
         k = np.clip(k, fl, self.kmax)
         k[self.dead] = self.kmin
-        self.dead |= self.free & (k <= self.kmin * (1 + 1e-9))   # muerte absorbente
+        self.dead |= self.free & (k <= self.kmin * (1 + 1e-9))   # absorbing death
         k[self.dead] = self.kmin
         act = self.free & ~self.dead
         if not act.any():
@@ -770,8 +771,8 @@ class NoriaModel:
             V = float(np.sum(l * ka ** self.gamma))
             s = (self.V0 / max(V, 1e-300)) ** (1.0 / self.gamma)
         else:
-            # coste inhomogeneo: no hay reescalado en forma cerrada; Newton en
-            # log s sobre  V(s) = sum l * g(s k) = V0, que es monotona creciente
+            # inhomogeneous cost: there is no closed-form rescaling; Newton in
+            # log s on  V(s) = sum l * g(s k) = V0, which increases monotonically
             ls = 0.0
             for _ in range(80):
                 ss = np.exp(ls)
@@ -785,13 +786,13 @@ class NoriaModel:
         return k
 
     def kill(self, k, rel=1e-3):
-        """Poda: una arista libre cuyo radio cae por debajo de `rel` veces el
-        mayor radio se declara muerta.
+        """Pruning: a free edge whose radius falls below `rel` times the
+        largest radius is declared dead.
 
-        La muerte es absorbente DENTRO de una relajacion, lo que es necesario
-        para que el soporte se estabilice y la trayectoria sea concatenacion
-        finita de trozos suaves. Entre estadios, `sprout` puede revivirla: eso
-        es la angiogenesis, y es lo unico que la hace posible.
+        Death is absorbing WITHIN a relaxation, which is needed for the support
+        to stabilize and for the trajectory to be a finite concatenation of
+        smooth pieces. Between stages, `sprout` can revive it: that is
+        angiogenesis, and it is the only thing that makes it possible.
         """
         r = k ** 0.25
         thr = rel * r.max()
@@ -803,28 +804,29 @@ class NoriaModel:
 
     # ------------------------------------------------------- angiogenesis
     def sprout(self, k, frac=0.10, seed_rel=0.05, by="morphogen", rng=None):
-        """Brote angiogenico: revive aristas muertas donde el tejido lo pide.
+        """Angiogenic sprout: it revives dead edges where the tissue asks for it.
 
-        Hasta aqui la muerte era absorbente para siempre, de modo que la red
-        solo podia adelgazar: la ANGIOGENESIS estaba estructuralmente excluida
-        del modelo, no por la fisica sino por esa regla. Medido sobre un punto
-        fijo con 127 aristas cerradas, el campo de adaptacion evaluado en ellas
-        a conductancia epsilon tiene f > 0 en el 55 % a eps = 1e-9: la fisica
-        si admite brotes, era la regla la que los prohibia.
+        Up to here death was absorbing forever, so that the network could only
+        thin out: ANGIOGENESIS was structurally excluded from the model, not by
+        the physics but by that rule. Measured on a fixed point with 127 closed
+        edges, the adaptation field evaluated on them at conductance epsilon has
+        f > 0 in 55 % of cases at eps = 1e-9. (Caution: that measurement is the
+        one retracted in FORMALISM 24.1; it was an artifact of the multiplier.)
 
-        Que arista brota. El morfogeno m_e esta definido en TODA arista, viva o
-        no, porque es el campo tisular leido en su posicion. Brotan las aristas
-        muertas con mayor m_e, que es la regla biologica (el brote va hacia el
-        gradiente de VEGF) y no introduce ningun mando nuevo: usa el campo que
-        el modelo ya calcula.
+        Which edge sprouts. The morphogen m_e is defined on EVERY edge, live or
+        not, because it is the tissue field read at its position. The dead edges
+        with the largest m_e sprout, which is the biological rule (the sprout
+        goes toward the gradient of VEGF) and introduces no new knob: it uses
+        the field the model already computes.
 
-        Con que calibre. seed_rel por la mediana de las vivas, es decir un
-        capilar fino. El brote NO se impone: se abre con calibre pequeno y la
-        dinamica decide si sobrevive. Un brote que no transporta vuelve a morir
-        en la relajacion siguiente, y eso es el recambio.
+        With what caliber. seed_rel times the median of the live edges, that is
+        a thin capillary. The sprout is NOT imposed: it is opened with a small
+        caliber and the dynamics decides whether it survives. A sprout that does
+        not transport dies again in the next relaxation, and that is the
+        turnover.
 
-        El presupuesto no se relaja: la reproyeccion reparte V0 entre las
-        vivas mas las nuevas, de modo que brotar CUESTA calibre a las demas.
+        The budget is not relaxed: the reprojection shares V0 between the live
+        edges plus the new ones, so that sprouting COSTS caliber to the rest.
         """
         cand = np.where(self.dead & self.free)[0]
         if len(cand) == 0:
@@ -833,10 +835,10 @@ class NoriaModel:
         if by == "morphogen" and self.lam != 0.0:
             score = self.state(k, full=True)["m"][cand]
         elif by == "viable":
-            # CONTROL, no biologia: elige por el propio campo de adaptacion
-            # evaluado al calibre de siembra. Un vaso no puede saber esto; sirve
-            # para separar "el modelo no puede brotar" de "la senal angiogenica
-            # apunta donde el brote no sobrevive" (seccion 24.2).
+            # CONTROL, not biology: it selects by the adaptation field itself
+            # evaluated at the seeding caliber. A vessel cannot know this; it
+            # serves to separate "the model cannot sprout" from "the angiogenic
+            # signal points where the sprout does not survive" (section 24.2).
             liv0 = self.live(k)
             med0 = float(np.median(k[liv0])) if liv0.any() else self.kmin
             ktry = k.copy()
@@ -848,20 +850,20 @@ class NoriaModel:
         elif by == "random":
             rng = rng or np.random.default_rng(0)
             score = rng.standard_normal(len(cand))
-        else:   # "hypoxia": el morfogeno sin pesar por lam
+        else:   # "hypoxia": the morphogen without the lam weighting
             score = self.net.A_en @ self.state(k, full=True)["h"]
             score = score[cand]
         pick = cand[np.argsort(score)[-n_new:]]
         liv = self.live(k)
         med = float(np.median(k[liv])) if liv.any() else self.kmin
         kseed = seed_rel * med
-        # El suelo de poda kmin fija un calibre MINIMO de brote viable, y eso
-        # acopla dos parametros que trataba como independientes: una arista
-        # sembrada en kmin o por debajo la mata project() en el acto, pero la
-        # supervivencia exige sembrar FINO (seccion 24.1). Si kmin > el calibre
-        # pedido, no hay ventana y el brote es imposible a ese kmin: se declara
-        # en vez de recortar en silencio, que es lo que hacia fracasar todas las
-        # corridas con kmin_rel = 0.02.
+        # The pruning floor kmin sets a MINIMUM caliber for a viable sprout,
+        # and that couples two parameters I treated as independent: an edge
+        # seeded at kmin or below is killed by project() at once, but survival
+        # requires seeding THIN (section 24.1). If kmin > the requested caliber,
+        # there is no window and the sprout is impossible at that kmin: it is
+        # declared instead of being clipped silently, which is what made every
+        # run with kmin_rel = 0.02 fail.
         self.sprout_clamped = bool(kseed <= self.kmin)
         kseed = max(kseed, self.kmin * (1.0 + 1e-6))
         self.sprout_kseed, self.sprout_kseed_rel = kseed, kseed / med
@@ -871,10 +873,10 @@ class NoriaModel:
         return self.project(k), int(len(pick))
 
     def _dijkstra(self, cost, sources, forbidden=None):
-        """Camino mas corto multi-fuente sobre el enrejado con coste por arista.
+        """Multi-source shortest path over the lattice with a per-edge cost.
 
-        Devuelve (dist, prev_edge). `forbidden` es una mascara de aristas que no
-        se pueden recorrer.
+        It returns (dist, prev_edge). `forbidden` is a mask of edges that cannot
+        be traversed.
         """
         import heapq
         n = self.net
@@ -902,7 +904,7 @@ class NoriaModel:
         return dist, prev
 
     def _trace(self, prev, target, sources):
-        """Aristas del camino que `prev` guarda desde `target` hacia atras."""
+        """Edges of the path that `prev` stores from `target` backwards."""
         n = self.net
         src = set(int(s) for s in np.atleast_1d(sources))
         out, node, guard = [], int(target), 0
@@ -915,30 +917,30 @@ class NoriaModel:
         return np.array(out, dtype=int)
 
     def potentials(self, st):
-        """Potenciales nodales por realizacion, con el nodo de tierra a cero."""
+        """Nodal potentials per realization, with the ground node at zero."""
         n = self.net
         pot = np.zeros((n.N, n.M))
         pot[n.keep, :] = st["Lrinv"] @ n.Qmat
         return pot
 
     def path_candidates(self, k, st=None, n_try=12, n_keep=30):
-        """Rutas anastomoticas candidatas sobre el subgrafo de aristas MUERTAS.
+        """Candidate anastomotic paths over the subgraph of DEAD edges.
 
-        Una arista cerrada suelta no conduce porque sus dos extremos estan casi
-        al mismo potencial: ese es el resultado medido en FORMALISMO 24.2-24.3,
-        y por eso la viabilidad no es propiedad de la arista sino del conjunto
-        que se abre a la vez. Una ANASTOMOSIS si conduce: es una ruta de
-        aristas muertas que une dos nodos u, v con potenciales distintos
-        pasando por el tejido hipoxico, de modo que el caudal que la atraviesa
-        es (p_u - p_v) / R con R la resistencia de la ruta entera.
+        A single closed edge does not conduct because its two ends are at almost
+        the same potential: that is the result measured in FORMALISM 24.2-24.3,
+        and it is why viability is not a property of the edge but of the set
+        that opens at the same time. An ANASTOMOSIS does conduct: it is a path
+        of dead edges joining two nodes u, v at different potentials through the
+        hypoxic tissue, so that the flow across it is (p_u - p_v) / R with R the
+        resistance of the whole path.
 
-        Se generan asi: por cada uno de los `n_try` nodos mas hipoxicos que
-        tocan alguna arista muerta, Dijkstra sobre el subgrafo muerto; cada par
-        (u, v) alcanzado desde ese nodo da la ruta u <- t -> v. Se ordenan por
-        el caudal cuadratico medio que predice la propia red,
-        <(p_u - p_v)^2> / R^2, y se devuelven las `n_keep` mejores. La seleccion
-        final NO usa esta heuristica: se evalua el campo de adaptacion en cada
-        ruta (ver `sprout_path`).
+        They are generated as follows: for each of the `n_try` most hypoxic
+        nodes touching some dead edge, Dijkstra over the dead subgraph; each
+        pair (u, v) reached from that node gives the path u <- t -> v. They are
+        ordered by the mean square flow the network itself predicts,
+        <(p_u - p_v)^2> / R^2, and the best `n_keep` are returned. The final
+        selection does NOT use this heuristic: the adaptation field is evaluated
+        on each path (see `sprout_path`).
         """
         n = self.net
         openable = self.dead & self.free
@@ -951,9 +953,9 @@ class NoriaModel:
         order = np.argsort(h)[::-1]
         seeds = [int(t) for t in order if touch[t] and h[t] > 0][:n_try]
         if not seeds:
-            # sin tejido hipoxico tocando aristas cerradas no hay brote
-            # angiogenico, pero la pregunta de si la FISICA admite una
-            # anastomosis sigue en pie: se siembra por el orden de h igual.
+            # with no hypoxic tissue touching closed edges there is no
+            # angiogenic sprout, but the question of whether the PHYSICS admits
+            # an anastomosis still stands: seed by the order of h anyway.
             seeds = [int(t) for t in order if touch[t]][:n_try]
         cost = np.where(openable, n.l, np.inf)
         out = []
@@ -968,7 +970,7 @@ class NoriaModel:
                     eu, ev = paths[int(u)], paths[int(v)]
                     route = np.union1d(eu, ev)
                     if len(route) == 0 or len(route) != len(eu) + len(ev):
-                        continue          # ramas no disjuntas: no es anastomosis
+                        continue          # branches not disjoint: not an anastomosis
                     R = float(np.sum(n.l[route]))
                     dp2 = float(np.mean((pot[u] - pot[v]) ** 2))
                     out.append((dp2 / R ** 2, route, int(u), int(v), int(t)))
@@ -976,21 +978,22 @@ class NoriaModel:
         return out[:n_keep]
 
     def sprout_path(self, k, seed_rel=0.05, n_try=12, n_keep=30, target=None):
-        """Brote colectivo: abre una ANASTOMOSIS entera, no aristas sueltas.
+        """Collective sprout: it opens a whole ANASTOMOSIS, not single edges.
 
-        Un brote real no es una arista: crece guiado hasta anastomosar con otro
-        vaso, y solo entonces conduce. Aqui se generan rutas candidatas con
-        `path_candidates` y se elige la que el propio campo de adaptacion
-        premia mas: se siembra la ruta completa a calibre `seed_rel` por la
-        mediana viva, se evalua f en ella y se puntua por min f sobre la ruta,
-        porque la arista mas debil es la que decide si la ruta entera muere.
+        A real sprout is not an edge: it grows guided until it anastomoses with
+        another vessel, and only then does it conduct. Here candidate paths are
+        generated with `path_candidates` and the one the adaptation field
+        rewards most is chosen: the whole path is seeded at a caliber `seed_rel`
+        times the live median, f is evaluated on it and it is scored by min f
+        over the path, because the weakest edge is the one that decides whether
+        the whole path dies.
 
-        Esto es un ORACULO, no biologia: ningun vaso puede evaluar f antes de
-        crecer. Sirve para separar dos cosas distintas: que el modelo no admita
-        brotes colectivos, y que la senal angiogenica no sepa encontrarlos. Si
-        ni siquiera la mejor ruta posible sobrevive, el limite es de la fisica.
+        This is an ORACLE, not biology: no vessel can evaluate f before growing.
+        It serves to separate two different things: that the model admits no
+        collective sprouts, and that the angiogenic signal cannot find them. If
+        not even the best possible path survives, the limit is one of physics.
 
-        El presupuesto no se relaja: la ruta se paga con calibre de las demas.
+        The budget is not relaxed: the path is paid for with caliber from the rest.
         """
         n = self.net
         liv = self.live(k)
@@ -1032,7 +1035,7 @@ class NoriaModel:
         return self.project(k), int(len(pick))
 
     def tumor_nodes(self, radius, center=None):
-        """Mascara de NODOS dentro del disco tumoral de radio `radius`."""
+        """Mask of NODES inside the tumor disk of radius `radius`."""
         n = self.net
         if center is None:
             center = np.array([n.pos[:, 0].mean(), n.pos[:, 1].mean()])
@@ -1042,30 +1045,30 @@ class NoriaModel:
         return np.linalg.norm(d, axis=1) <= float(radius)
 
     def tumor_sinks(self, radius, center=None):
-        """Mascara de SUMIDEROS dentro del disco tumoral de radio `radius`."""
+        """Mask of SINKS inside the tumor disk of radius `radius`."""
         return self.tumor_nodes(radius, center)[self.net.sinks]
 
     def grow_demand(self, k0, stages=8, r0=0.0, r1=0.35, amp=8.0, cons_amp=8.0,
                     center=None, sprout=None, seed_rel=0.05, frac=0.10,
                     max_steps=60000, prune_rel=1e-3,
                     tols=(2e-2, 5e-3, 1e-3, 2e-4), seed=0):
-        """Tumor creciente: el disco se expande, consume mas y pide mas perfusion.
+        """Growing tumor: the disk expands, consumes more and asks for more perfusion.
 
-        En cada estadio el radio del disco pasa de `r0` a `r1` (fraccion del
-        lado del dominio). Dentro del disco el consumo de oxigeno se multiplica
-        por `cons_amp` y la extraccion de los sumideros por `amp`. Despues se
-        relaja. Opcionalmente se brota entre estadios (`sprout` = "path",
+        At each stage the radius of the disk goes from `r0` to `r1` (a fraction
+        of the side of the domain). Inside the disk the oxygen consumption is
+        multiplied by `cons_amp` and the extraction of the sinks by `amp`. Then
+        it relaxes. Optionally it sprouts between stages (`sprout` = "path",
         "morphogen", "hypoxia", "random").
 
-        Las dos amplitudes hacen falta y hacen cosas opuestas. Subir solo la
-        extraccion sube el caudal y, como la fuente de oxigeno es proporcional
-        al caudal, APAGA la hipoxia: el resultado es un cortocircuito
-        hidraulico sin senal angiogenica. Subir solo el consumo enciende la
-        senal pero no la caida de presion. El tumor es las dos a la vez.
+        Both amplitudes are needed and they do opposite things. Raising only the
+        extraction raises the flow and, since the oxygen source is proportional
+        to the flow, it SWITCHES OFF the hypoxia: the result is a hydraulic
+        shunt with no angiogenic signal. Raising only the consumption switches
+        the signal on but not the pressure drop. A tumor is both at once.
 
-        Es la segunda salida de FORMALISMO 24.4: la caida de presion aparece
-        donde antes no la habia, de modo que una arista cerrada en esa region
-        deja de ser inviable por construccion.
+        It is the second route of FORMALISM 24.4: the pressure drop appears
+        where there was none, so that a closed edge in that region stops being
+        unviable by construction.
         """
         rng = np.random.default_rng(seed)
         n = self.net
@@ -1117,17 +1120,18 @@ class NoriaModel:
     def grow(self, k0, stages=8, frac=0.10, seed_rel=0.05, by="morphogen",
              max_steps=60000, prune_rel=1e-3, tols=(2e-2, 5e-3, 1e-3, 2e-4),
              seed=0):
-        """Remodelado por estadios: relajar, brotar, relajar.
+        """Remodeling by stages: relax, sprout, relax.
 
-        Es el protocolo de crecimiento por etapas del paper A, que reabre las
-        conexiones podadas en cada etapa, llevado al caso con brazo morfogenico.
+        It is the staged growth protocol of paper A, which reopens the pruned
+        connections at each stage, carried over to the case with a morphogenic
+        arm.
 
-        Devuelve una fila por estadio con el RECAMBIO, que es la cantidad que
-        este modelo nunca habia podido producir: la fraccion de aristas que
-        cambian de estado entre estadios consecutivos. Si el recambio decae a
-        cero, la red converge y no hay remodelado perpetuo; si se estabiliza en
-        un valor positivo con estadisticas agregadas estacionarias, eso ES el
-        recambio sostenido que motiva todo el trabajo.
+        It returns one row per stage with the TURNOVER, which is the quantity
+        this model had never been able to produce: the fraction of edges that
+        change state between consecutive stages. If the turnover decays to zero,
+        the network converges and there is no perpetual remodeling; if it
+        settles at a positive value with stationary aggregate statistics, that
+        IS the sustained turnover that motivates the whole work.
         """
         rng = np.random.default_rng(seed)
         k = self.solve_to_rest(k0.copy(), max_steps=max_steps,
@@ -1164,12 +1168,12 @@ class NoriaModel:
     # ---------------------------------------------------------- solvers
     def relax(self, k0, T=1e9, rtol=1e-10, max_steps=200000, dt_max=1e3,
               tol=0.02, prune_every=50, prune_rel=1e-3):
-        """Solver A: flujo proyectado integrado en x = log k.
+        """Solver A: projected flow integrated in x = log k.
 
-        En coordenadas logaritmicas (la eleccion de la Ec. (B1) del paper A)
-        una arista moribunda decae linealmente en x y no congela el paso: ese
-        era el origen de la rigidez que hacia parar la integracion de v1 lejos
-        del punto fijo, con el solver de punto fijo llegando a otro soporte.
+        In logarithmic coordinates (the choice of Eq. (B1) of paper A) a dying
+        edge decays linearly in x and does not freeze the step: that was the
+        origin of the stiffness that made the v1 integration stop far from the
+        fixed point, with the fixed-point solver reaching a different support.
         """
         k = self.project(np.clip(k0.copy(), self.floor(), self.kmax))
         t, rate = 0.0, np.inf
@@ -1195,46 +1199,45 @@ class NoriaModel:
 
     def solve_to_rest(self, k0, rounds=4, rtol=1e-8, tols=(2e-2, 5e-3, 1e-3, 2e-4),
                       **kw):
-        """Relajacion con REFINAMIENTO DEL PASO, no con mas pasos.
+        """Relaxation by REFINING THE STEP, not by taking more steps.
 
-        El integrador explicito se estanca a un residuo proporcional al tamano
-        de paso relativo `tol`: con tol = 2e-2 el residuo KKT se queda en ~1e-3
-        y no baja aunque se multipliquen los pasos por veinte, porque los modos
-        rigidos oscilan con amplitud fijada por el paso (es el mismo modo de
-        fallo que la auditoria del borrador encontro en el ciclo limite, visto
-        ahora en el residuo en vez de en la trayectoria). La unica forma de
-        converger es apretar el paso, que es tambien el protocolo del paper A
-        (reduccion del tope delta).
+        The explicit integrator stalls at a residual proportional to the
+        relative step size `tol`: with tol = 2e-2 the KKT residual stays at
+        about 1e-3 and does not fall even if the steps are multiplied by twenty,
+        because the stiff modes oscillate with an amplitude set by the step (it
+        is the same failure mode the audit of the draft found in the limit
+        cycle, seen now in the residual instead of in the trajectory). The only
+        way to converge is to tighten the step, which is also the protocol of
+        paper A (reduction of the delta cap).
 
-        Devuelve el historial por ronda, de modo que la convergencia se LEE,
-        no se supone: si kkt no baja al apretar el paso, el estado no es un
-        punto fijo y Theta no debe reportarse sobre el.
+        It returns the per-round history, so that convergence is READ, not
+        assumed: if kkt does not fall on tightening the step, the state is not a
+        fixed point and Theta must not be reported on it.
         """
         k = k0.copy()
         base = kw.pop("max_steps", 200000)
         hist = []
-        # fase 1: paso grueso hasta que el SOPORTE deje de cambiar
+        # phase 1: coarse step until the SUPPORT stops changing
         for r in range(rounds):
             nd = int(self.dead.sum())
             out = self.relax(k, rtol=rtol, tol=tols[0], max_steps=base, **kw)
             k = out["k"]
-            hist.append(dict(phase="soporte", round=r, tol=tols[0], t=out["t"],
+            hist.append(dict(phase="support", round=r, tol=tols[0], t=out["t"],
                              rate=out["rate"], kkt=self.kkt(k),
                              nlive=int(self.live(k).sum()),
                              dead=int(self.dead.sum())))
             if int(self.dead.sum()) == nd and out["rate"] < 1e-5:
                 break
-        # fase 2: refinamiento del paso a soporte fijo. El numero de pasos crece
-        # a soporte fijo.
+        # phase 2: step refinement at fixed support.
         for tol in tols[1:]:
-            # partiendo ya del punto fijo aproximado, apretar el paso converge
-            # geometricamente en pocos cientos de pasos: no hace falta escalar
-            # el presupuesto como 1/tol (hacerlo multiplica el coste por 100 sin
-            # ganancia).
+            # starting from the approximate fixed point, tightening the step
+            # converges geometrically in a few hundred steps: there is no need
+            # to scale the budget as 1/tol (doing so multiplies the cost by 100
+            # with no gain).
             ms = base
             out = self.relax(k, rtol=rtol, tol=tol, max_steps=ms, **kw)
             k = out["k"]
-            hist.append(dict(phase="refina", tol=tol, t=out["t"],
+            hist.append(dict(phase="refine", tol=tol, t=out["t"],
                              rate=out["rate"], kkt=self.kkt(k),
                              nlive=int(self.live(k).sum()),
                              dead=int(self.dead.sum())))
@@ -1243,11 +1246,11 @@ class NoriaModel:
         return dict(k=k, hist=hist, rate=out["rate"], kkt=self.kkt(k))
 
     def newton(self, k0, iters=200, tol=1e-10, prune_rel=1e-3, verbose=False):
-        """Solver B: Newton amortiguado sobre F=0 en x = log k, con el
-        jacobiano analitico, pseudo-inversa (la direccion de escalado uniforme
-        es singular por construccion: la reproyeccion la anula) y busqueda de
-        linea sobre ||F||. Comparte con el solver A exactamente la misma
-        politica de poda, presupuesto y muerte absorbente.
+        """Solver B: damped Newton on F=0 in x = log k, with the analytic
+        Jacobian, a pseudo-inverse (the uniform scaling direction is singular by
+        construction: the reprojection annihilates it) and a line search on
+        ||F||. It shares with solver A exactly the same pruning, budget and
+        absorbing-death policy.
         """
         k = self.project(np.clip(k0.copy(), self.floor(), self.kmax))
         res = np.inf
@@ -1287,21 +1290,21 @@ class NoriaModel:
                 print(f"    newton {it:3d} res={res:.3e} live={int(self.live(k).sum())}")
         return dict(k=k, iters=it, res=res)
 
-    # ----------------------------------------- solver C: optimizador estatico
+    # ------------------------------------------- solver C: static optimizer
     def minimize_D(self, k0, maxiter=4000, cut=1e-5, refine=True):
-        """Solver C (solo lam = 0): minimizacion directa de la disipacion a
-        presupuesto fijo con el protocolo de dos etapas del paper B
-        (Ecs. 13-14): se optimiza la CUOTA DE RECURSO de cada arista en
-        coordenadas softmax con L-BFGS-B, se truncan las cuotas por debajo de
-        `cut` y se refina sobre el soporte restante.
+        """Solver C (lam = 0 only): direct minimization of the dissipation at
+        fixed budget with the two-stage protocol of paper B (Eqs. 13-14): the
+        RESOURCE SHARE of each edge is optimized in softmax coordinates with
+        L-BFGS-B, the shares below `cut` are truncated and the remaining support
+        is refined.
 
-        Es un camino independiente de la dinamica de adaptacion, de modo que el
-        acuerdo entre este y `relax` es una reconciliacion real y no dos
-        implementaciones del mismo lazo.
+        It is a route independent of the adaptation dynamics, so that the
+        agreement between this and `relax` is a real reconciliation and not two
+        implementations of the same loop.
         """
         from scipy.optimize import minimize
         if self.lam != 0.0:
-            raise ValueError("minimize_D solo vale en el regimen reciproco")
+            raise ValueError("minimize_D is valid only in the reciprocal regime")
         n, g, V0 = self.net, self.gamma, self.V0
         free = np.where(self.free)[0]
         l = n.l[free]
@@ -1349,10 +1352,11 @@ class NoriaModel:
         self.dead = self.free & (k <= self.kmin * (1 + 1e-9))
         return dict(k=k, D=float(r.fun), nit=int(r.nit), ok=bool(r.success))
 
-    # ---------------------------------------------------- prueba dinamica
+    # ----------------------------------------------------- dynamical test
     def perturb_decay(self, k, amp=0.02, T=400.0, dt_max=0.05, seed=0, npts=60):
-        """La prueba que zanja: ante desacuerdo entre espectro e integracion,
-        gana la integracion convergida. Devuelve la tasa de decaimiento."""
+        """The test that settles it: on disagreement between the spectrum and
+        the integration, the converged integration wins. It returns the decay
+        rate."""
         rng = np.random.default_rng(seed)
         liv = self.live(k)
         kp = k.copy()
@@ -1376,9 +1380,9 @@ class NoriaModel:
         return dict(t=ts, d=ds, rate=rate, monotone=bool(np.all(np.diff(ds[sel]) <= 1e-12)) if sel.sum() > 5 else False)
 
 
-# ------------------------------------------------------------ diagnosticos
+# ------------------------------------------------------------- diagnostics
 def murray_exponent(model, k):
-    """p en k ~ |Q|^p, y x = 2 + b = 2(1+gamma) a partir de el."""
+    """p in k ~ |Q|^p, and x = 2 + b = 2(1+gamma) from it."""
     st = model.state(k, full=False)
     liv = model.live(k) & model.free
     q, kk = np.sqrt(st["q2"])[liv], k[liv]
@@ -1387,13 +1391,13 @@ def murray_exponent(model, k):
         return dict(p=np.nan, x=np.nan, n=int(sel.sum()))
     p = float(np.polyfit(np.log(q[sel]), np.log(kk[sel]), 1)[0])
     if model.c_wall:
-        # Con coste inhomogeneo no existe exponente de bifurcacion universal
-        # (Marchesi, arXiv:2603.13687: la homogeneidad es necesaria y suficiente).
-        # Se devuelve el ajuste, pero NO una prediccion teorica.
+        # With an inhomogeneous cost there is no universal bifurcation exponent
+        # (Marchesi, arXiv:2603.13687: homogeneity is necessary and sufficient).
+        # The fit is returned, but NOT a theoretical prediction.
         return dict(p=p, x=4.0 / p, n=int(sel.sum()), p_teo=np.nan, x_teo=np.nan,
-                    homogeneo=False)
+                    homogeneous=False)
     return dict(p=p, x=4.0 / p, n=int(sel.sum()), p_teo=2.0 / (1 + model.gamma),
-                x_teo=2.0 + 2 * model.gamma, homogeneo=True)
+                x_teo=2.0 + 2 * model.gamma, homogeneous=True)
 
 
 def morphology(model, k):

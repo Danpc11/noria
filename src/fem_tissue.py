@@ -1,48 +1,48 @@
 """
-fem_tissue.py — operadores tisulares por elementos finitos P1.
+fem_tissue.py - tissue operators by P1 finite elements.
 
-Por que. Hasta aqui el tejido se discretizaba con el laplaciano NO pesado del
-grafo de la propia red vascular. Eso tiene tres consecuencias que las auditorias
-documentaron (docs/FORMALISMO.md secciones 15.1 y 16.2):
+Why. Up to here the tissue was discretized with the UNWEIGHTED Laplacian of the
+graph of the vascular network itself. That has three consequences that the audits
+documented (docs/FORMALISM.md sections 15.1 and 16.2):
 
-  * sqrt(D/k) es una longitud en PASOS DE RED, no en unidades del dominio, de
-    modo que al crecer el enrejado la fisica cambia sin que nadie lo pida;
-  * la constante que relaciona el laplaciano del grafo con -nabla^2 depende de
-    la geometria del enrejado y nunca se fijo, asi que la longitud de difusion
-    sale correcta sólo hasta un factor;
-  * el tejido no tiene geometria propia: hereda la de los vasos.
+  * sqrt(D/k) is a length in NETWORK STEPS, not in units of the domain, so
+    that as the lattice grows the physics changes without anyone asking for it;
+  * the constant relating the graph Laplacian to -nabla^2 depends on
+    the geometry of the lattice and was never fixed, so the diffusion length
+    comes out right only up to a factor;
+  * the tissue has no geometry of its own: it inherits that of the vessels.
 
-Con P1 sobre los triangulos del enrejado los tres se arreglan a la vez. Las
+With P1 on the triangles of the lattice all three are fixed at once. The
 ecuaciones tisulares pasan a su forma debil:
 
-    oxigeno:    (k_cons M + D_O K) O = A_ne s        (A_ne s YA es un vector de
-                                                      carga: la fuente de linea
-                                                      uniforme sobre un segmento
-                                                      reparte S_e/2 a cada
-                                                      extremo, que es justo la
-                                                      integral de P1)
-    morfogeno:  (M + D_m K) m_nodal = M h            (aqui h es un CAMPO, no una
-                                                      carga, de ahi la M a la
-                                                      derecha: es el unico
-                                                      cambio estructural en toda
-                                                      la cadena)
+    oxygen:     (k_cons M + D_O K) O = A_ne s        (A_ne s is ALREADY a load
+                                                      vector: the line source
+                                                      uniform over a segment
+                                                      distributes S_e/2 to each
+                                                      end, which is exactly the
+                                                      integral of P1)
+    morphogen:  (M + D_m K) m_nodal = M h            (here h is a FIELD, not a
+                                                      load, hence the M on the
+                                                      right: it is the only
+                                                      structural change in the
+                                                      whole chain)
 
-y la lectura en la arista sigue siendo A_en, que para P1 es exactamente la
-interpolacion en el punto medio del segmento.
+and the reading on the edge is still A_en, which for P1 is exactly the
+interpolation at the midpoint of the segment.
 
-Esta es la etapa uno de tres. La malla sigue coincidiendo con los nodos de la
-red; desacoplarla (fuentes de linea embebidas, problema 1D-3D) es la etapa dos,
-y la poroelasticidad la tres.
+This is stage one of three. The mesh still coincides with the nodes of the
+network; decoupling it (embedded line sources, 1D-3D problem) is stage two,
+and poroelasticity is stage three.
 """
 import numpy as np
 import scipy.sparse as sp
 
 
 def triangles_of(net):
-    """Triangulos del enrejado, hallados como 3-clicas de la lista de aristas.
+    """Triangles of the lattice, found as 3-cliques of the edge list.
 
-    Funciona igual con contorno periodico, porque sale de la conectividad y no
-    de las coordenadas.
+    It works the same with a periodic boundary, because it comes from the connectivity
+    and not from the coordinates.
     """
     adj = [set() for _ in range(net.N)]
     for u, v in net.edges:
@@ -58,7 +58,7 @@ def triangles_of(net):
 
 
 def _unwrap(net, p0, p):
-    """Imagen minima en y respecto de p0, para los triangulos que cruzan el
+    """Minimum image in y with respect to p0, for the triangles that cross the
     cierre periodico."""
     d = p - p0
     if getattr(net, "periodic_y", False):
@@ -67,7 +67,7 @@ def _unwrap(net, p0, p):
 
 
 def assemble(net, tris=None):
-    """Rigidez K y masa consistente M de P1. Devuelve (K, M, tris, area_total).
+    """Stiffness K and consistent mass M of P1. Returns (K, M, tris, total_area).
 
     K_ij = int grad(phi_i) . grad(phi_j),  M_ij = (A/12)(1 + delta_ij).
     """
@@ -103,10 +103,10 @@ def assemble(net, tris=None):
 
 
 def patch_test(net, kcons=1.0, D=4.0, f=0.7):
-    """Prueba de parche: con fuente constante f la solucion exacta es O = f/k.
+    """Patch test: with a constant source f the exact solution is O = f/k.
 
-    Verifica a la vez el ensamblado de K (que no debe contribuir a un campo
-    constante) y el de M (que debe reproducir la integral exactamente).
+    It verifies at once the assembly of K (which must not contribute to a constant
+    field) and that of M (which must reproduce the integral exactly).
     """
     import scipy.sparse.linalg as spla
     K, M, _, _ = assemble(net)

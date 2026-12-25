@@ -1,26 +1,26 @@
 """
-exp_reconcile.py — Experimento 1: reconciliacion de los dos solvers.
+exp_reconcile.py - Experiment 1: reconciliation of the two solvers.
 
-Es el primer paso declarado en el borrador: hasta que punto fijo e integracion
-converjan al mismo minimo restringido, ni el contraste b=1 vs b~0,7 ni el
-Theta=0 en el exponente medido significan nada.
+It is the first step declared in the draft: until the fixed point and the integration
+converge to the same constrained minimum, neither the contrast b=1 vs b~0.7 nor the
+Theta=0 at the measured exponent means anything.
 
-El script corre, desde la MISMA condicion inicial y con el MISMO protocolo de
-poda y presupuesto:
+The script runs, from the SAME initial condition and with the SAME pruning and
+budget protocol:
 
-  A) Euler proyectado en log k            (model.relax / solve_to_rest)
-  B) Newton sobre F=0 con jacobiano analitico (model.newton)
+  A) projected Euler in log k            (model.relax / solve_to_rest)
+  B) Newton on F=0 with the analytic Jacobian (model.newton)
 
-y, como controles, las tres patologias de v1 activadas de una en una:
+and, as controls, the three pathologies of v1 switched on one at a time:
 
-  zombie   : la reproyeccion reescala tambien las aristas en el suelo, que se
-             descongelan y regresan      -> hipotesis del 127 vs 254
-  mu_floor : el multiplicador se calcula sobre todas las aristas, incluidas las
-             del suelo, cuyo peso l k^(g-1) diverge
-  step_all : el limitador de paso mira |f|/k en todas las aristas
+  zombie   : the reprojection also rescales the edges at the floor, which
+             unfreeze and come back      -> hypothesis of 127 vs 254
+  mu_floor : the multiplier is computed over every edge, including those
+             at the floor, whose weight l k^(g-1) diverges
+  step_all : the step limiter looks at |f|/k on every edge
 
-Salida: un json por celda con D, V, soporte, b1, residuo KKT, Theta y el indice
-de Jaccard entre los soportes de A y B.
+Output: one json per cell with D, V, support, b1, KKT residual, Theta and the
+Jaccard index between the supports of A and B.
 """
 import argparse
 import json
@@ -32,7 +32,7 @@ from noria import Net, NoriaModel, morphology, murray_exponent
 
 
 class BuggyModel(NoriaModel):
-    """Reintroduce selectivamente las patologias de v1 para documentarlas."""
+    """Selectively reintroduces the pathologies of v1 in order to document them."""
 
     def __init__(self, *a, bug="none", **kw):
         super().__init__(*a, **kw)
@@ -41,7 +41,7 @@ class BuggyModel(NoriaModel):
     def _mu(self, k, dr):
         if self.bug == "mu_floor":
             g, l = self.gamma, self.net.l
-            fr = self.free & ~self.dead          # incluye aristas en el suelo
+            fr = self.free & ~self.dead          # includes edges at the floor
             w = l * k ** (g - 1.0)
             num = float(np.sum(w[fr] * dr[fr]))
             den = self.eta * g * float(np.sum(l[fr] * k[fr] ** (2 * (g - 1.0))))
@@ -68,7 +68,7 @@ class BuggyModel(NoriaModel):
         t, rate, n = 0.0, np.inf, 0
         for n in range(max_steps):
             f = self.F(k)
-            g = f / np.maximum(k, 1e-300)        # sin mascara de vivas
+            g = f / np.maximum(k, 1e-300)        # no live mask
             rate = float(np.max(np.abs(g)))
             if rate < rtol or t >= T:
                 break

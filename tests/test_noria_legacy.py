@@ -1,4 +1,4 @@
-"""Validacion de noria: jacobiano analitico, compuerta topologica, Murray."""
+"""Validation of noria: analytic Jacobian, topological gate, Murray."""
 import numpy as np
 from noria import Net, NoriaModel, murray_exponent, morphology
 
@@ -19,11 +19,11 @@ def test_jacobian(lam, gamma=0.5, nx=7, ny=7):
 
 
 def test_tree_gate(gamma=0.5, lam=4.0, nx=8, ny=8):
-    """En un arbol el espectro debe ser real sea cual sea lam."""
+    """On a tree the spectrum must be real whatever lam is."""
     net = Net(nx, ny)
     V0 = float(np.sum(net.l * (0.3 ** gamma)))
     m = NoriaModel(net, V0, gamma=gamma, lam=lam, kmin=1e-8)
-    # arbol generador por camino mas corto desde la entrada
+    # spanning tree by shortest path from the inlet
     import heapq
     adj = [[] for _ in range(net.N)]
     for e, (u, v) in enumerate(net.edges):
@@ -46,8 +46,8 @@ def test_tree_gate(gamma=0.5, lam=4.0, nx=8, ny=8):
     m.dead = ~tree
     k = m.project(k)
     th = m.theta(k)
-    print(f"  arbol: b1={m.b1(k)}  vivas={th['nlive']}  Theta={th['theta']:.3e}  "
-          f"complejos={th['ncomplex']}")
+    print(f"  tree: b1={m.b1(k)}  live={th['nlive']}  Theta={th['theta']:.3e}  "
+          f"complex={th['ncomplex']}")
     return th
 
 
@@ -67,11 +67,11 @@ def test_murray(gamma=0.5, nx=9, ny=9):
 
 
 if __name__ == "__main__":
-    print("1) jacobiano analitico vs diferencias finitas")
+    print("1) analytic Jacobian vs finite differences")
     for lam in (0.0, 1.0, 5.0):
         test_jacobian(lam)
-    print("\n2) compuerta topologica: arbol => espectro real")
+    print("\n2) topological gate: tree => real spectrum")
     test_tree_gate()
-    print("\n3) regimen reciproco: ley de Murray a presupuesto duro")
+    print("\n3) reciprocal regime: Murray law at a hard budget")
     for g in (1 / 3, 0.375, 0.5):
         test_murray(g)

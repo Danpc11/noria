@@ -1,4 +1,4 @@
-"""Auditoria 2: las decisiones de MODELADO, no el codigo."""
+"""Audit 2: the MODELING decisions, not the code."""
 import numpy as np
 from noria import Net, NoriaModel
 
@@ -25,18 +25,18 @@ def cell(nx,b,sd,D_O,D_m,kc=0.5,q=None,mult=2.0,ms=12000):
                 lam_star=p['lam_star'],nc=th['ncomplex'],theta=th['theta'],
                 ld=np.sqrt(D_O/1.0))
 
-print("== M1. la longitud de difusion esta en UNIDADES DE RED, no de dominio ==")
-print("   (k I + D_O L)^-1 con L el laplaciano NO pesado del enrejado:")
-print("   l_dif = sqrt(D_O/kcons) en pasos de red, FIJA al crecer el dominio.\n")
+print("== M1. the diffusion length is in NETWORK UNITS, not domain units ==")
+print("   (k I + D_O L)^-1 with L the UNWEIGHTED Laplacian of the lattice:")
+print("   l_dif = sqrt(D_O/kcons) in network steps, FIXED as the domain grows.\n")
 print(f"   {'nx':>3} {'N':>4} {'E':>4} {'M':>4} {'D_O':>6} {'l_dif/L':>8} {'perim':>6} "
       f"{'kkt':>8} {'lam*':>9} {'cplx':>5} {'Theta':>9}")
-# (a) D fijo: lo que he hecho hasta ahora
+# (a) D fixed: what I have done so far
 for nx in (5,6,7):
     r=cell(nx,1.6,0,1.0,4.0)
     if r: print(f"   {nx:>3} {r['n']:>4} {r['E']:>4} {r['M']:>4} {1.0:>6.2f} "
                 f"{1.0/nx:>8.3f} {r['perim']:>6d} {r['kkt']:>8.1e} {r['lam_star']:>9.3g} "
-                f"{r['nc']:>5d} {r['theta']:>9.2e}  <- D fijo")
-# (b) D escalado para longitud de difusion fija RELATIVA al dominio
+                f"{r['nc']:>5d} {r['theta']:>9.2e}  <- D fixed")
+# (b) D scaled for a diffusion length fixed RELATIVE to the domain
 for nx in (5,6,7):
     f=(nx/5.0)**2
     r=cell(nx,1.6,0,1.0*f,4.0*f)
@@ -44,15 +44,15 @@ for nx in (5,6,7):
                 f"{np.sqrt(f)/nx*5/5:>8.3f} {r['perim']:>6d} {r['kkt']:>8.1e} "
                 f"{r['lam_star']:>9.3g} {r['nc']:>5d} {r['theta']:>9.2e}  <- D ~ n^2")
 
-print("\n== M2. que fraccion del 'tejido' es borde? ==")
+print("\n== M2. what fraction of the 'tissue' is boundary? ==")
 for nx in (5,6,7,12,16):
     net=Net(nx,nx)
     deg=np.bincount(net.edges.ravel(),minlength=net.N)
     nb=int(np.sum(deg<6))
-    print(f"   nx={nx:>2} N={net.N:>4}  nodos de borde={nb:>4}  = {100*nb/net.N:>5.1f} %")
+    print(f"   nx={nx:>2} N={net.N:>4}  boundary nodes={nb:>4}  = {100*nb/net.N:>5.1f} %")
 
-print("\n== M3. O* se fija por cuantil del propio campo O ==")
-print("   => la FRACCION hipoxica es un INPUT del diseno, no un resultado.")
+print("\n== M3. O* is set by a quantile of the field O itself ==")
+print("   => the hypoxic FRACTION is an INPUT of the design, not a result.")
 net=Net(6,6); g=0.8; V0=float(np.sum(net.l*bk**g)); km=0.02*bk
 m0=NoriaModel(net,V0,gamma=g,lam=0.0,kmin=km)
 k0=m0.solve_to_rest(bk*np.ones(net.E),max_steps=12000,prune_rel=0.0)['k']
@@ -61,4 +61,4 @@ for q in (0.2,0.5,0.8):
     Ot=float(np.quantile(O,q))
     mm=NoriaModel(net,V0,gamma=g,lam=0.0,Otarget=Ot,kmin=km); mm.dead=m0.dead.copy()
     h=mm.state(k0,full=True)['h']
-    print(f"   q pedido={q:.2f} -> fraccion hipoxica obtenida={float((h>0).mean()):.2f}")
+    print(f"   q requested={q:.2f} -> hypoxic fraction obtained={float((h>0).mean()):.2f}")

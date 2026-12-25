@@ -1,37 +1,37 @@
 #!/usr/bin/env python3
 """
-run_experiment.py — punto de entrada unico, un experimento por invocacion.
+run_experiment.py - single entry point, one experiment per invocation.
 
     python3 src/run_experiment.py <exp> [flags] --out DIR
 
-Cada corrida escribe una fila en DIR/<exp>.tsv y, cuando procede, guarda el
-estado de la red como .npz para poder reanudar o reanalizar sin recalcular.
+Each run writes a row to DIR/<exp>.tsv and, where appropriate, saves the
+state of the network as .npz so it can be resumed or reanalyzed without recomputing.
 
 Experimentos
 ------------
-  ref        estado sano de referencia (lambda = 0). Correrlo ANTES que los
-             demas para un (nx, b) dado: escribe results/ref_n<nx>_b<b>.npz,
-             que el resto lee.
-  cell       un punto fijo con lambda > 0 sobre la referencia. Es el experimento
-             basico del barrido: (nx, b, O_frac, lam).
-  size       la misma celda a varios nx, para el escalado con el tamano.
-  lam        barrido de lambda a O_frac fijo (separa el motor del efecto).
-  ofrac      barrido del umbral FISICO de oxigeno a lambda fijo.
-  reconcile  dinamica frente a optimizador estatico (protocolo del paper B).
-  cooption   cooptacion de vasos del huesped por estadios.
-  grow       ANGIOGENESIS: relajar, brotar, relajar, por estadios. Es el unico
-             experimento en que la red puede CRECER: en todos los demas la
-             muerte de aristas es absorbente y la red solo adelgaza. Mide el
-             RECAMBIO (aristas que cambian de estado entre estadios), que es la
-             cantidad que el modelo nunca habia podido producir.
+  ref        healthy reference state (lambda = 0). Run it BEFORE the others
+             for a given (nx, b): it writes results/ref_n<nx>_b<b>.npz,
+             which everything else reads.
+  cell       a fixed point with lambda > 0 over the reference. It is the basic
+             experiment of the sweep: (nx, b, O_frac, lam).
+  size       the same cell at several nx, for the scaling with size.
+  lam        sweep of lambda at fixed O_frac (separates the driver from the effect).
+  ofrac      sweep of the PHYSICAL oxygen threshold at fixed lambda.
+  reconcile  dynamics against a static optimizer (protocol of paper B).
+  cooption   cooption of host vessels by stages.
+  grow       ANGIOGENESIS: relax, sprout, relax, by stages. It is the only
+             experiment in which the network can GROW: in all the others the
+             death of edges is absorbing and the network only thins. It measures
+             the TURNOVER (edges that change state between stages), which is the
+             quantity the model had never been able to produce.
 
-Convenios que no se negocian (ver docs/FORMALISMO.md):
-  * lambda se da en ABSOLUTO, no en multiplos de lambda_eq (seccion 17).
-  * O* es un umbral fisico; la fraccion hipoxica es una SALIDA (seccion 16.1).
-  * la difusion se especifica como fraccion del lado del dominio (seccion 16.2).
-  * contorno periodico en la transversal por defecto (seccion 16.6).
-  * Theta solo se reporta en puntos fijos convergidos: toda fila lleva kkt y la
-    bandera trustworthy, y las filas no convergidas NO deben usarse.
+Conventions that are not negotiable (see docs/FORMALISM.md):
+  * lambda is given in ABSOLUTE terms, not in multiples of lambda_eq (section 17).
+  * O* is a physical threshold; the hypoxic fraction is an OUTPUT (section 16.1).
+  * diffusion is specified as a fraction of the side of the domain (section 16.2).
+  * transversely periodic boundary by default (section 16.6).
+  * Theta is reported only at converged fixed points: every row carries kkt and
+    the trustworthy flag, and rows that did not converge must NOT be used.
 """
 import argparse
 import os
@@ -58,9 +58,9 @@ def build(a, nx=None):
 
 
 def ref_path(a, nx):
-    # El tejido ENTRA en el nombre: sin esto una corrida --tissue fem reusa en
-    # silencio la referencia calculada con el laplaciano del grafo y la
-    # comparacion entre los dos queda falseada de raiz.
+    # The tissue ENTERS the name: without this a --tissue fem run silently
+    # reuses the reference computed with the graph Laplacian and the
+    # comparison between the two is falsified at the root.
     return os.path.join(a.out, "ref_n%d_b%g_s%d_%s.npz"
                         % (nx, a.b, a.domain_seed, a.tissue))
 
@@ -68,7 +68,7 @@ def ref_path(a, nx):
 def load_ref(a, nx):
     p = ref_path(a, nx)
     if not os.path.exists(p):
-        raise SystemExit("falta la referencia %s: corre primero `run_experiment.py ref`" % p)
+        raise SystemExit("missing reference %s: run `run_experiment.py ref` first" % p)
     z = np.load(p)
     return z["k"], z["dead"]
 
@@ -85,7 +85,7 @@ def row_write(out, exp, row):
 
 
 def Otarget_of(a, net, V0, kw, kref, dead):
-    """O* FISICO: fraccion de O_max del estado sano, fijo en todas las celdas."""
+    """PHYSICAL O*: a fraction of O_max of the healthy state, fixed in every cell."""
     m = NoriaModel(net, V0, lam=0.0, Otarget=1e9, **kw)
     m.dead = dead.copy()
     return a.O_frac * float(m.state(kref, full=True)["O"].max())
@@ -217,8 +217,8 @@ def exp_grow(a):
                    seed_rel=a.seed_rel, sprout_by=a.sprout_by,
                    trustworthy=int(r["kkt"] < a.kkt_tol), **r)
         row_write(a.out, "grow", row)
-        print("est=%d brotes=%3d nac=%3d mue=%3d recambio=%.3f vivas=%4d "
-              "b1=%4d kkt=%.1e D=%.5f hipox=%.3f"
+        print("stage=%d sprouts=%3d born=%3d died=%3d turnover=%.3f live=%4d "
+              "b1=%4d kkt=%.1e D=%.5f hypox=%.3f"
               % (r["stage"], r["n_sprout"], r["born"], r["died"],
                  r["turnover"], r["nlive"], r["b1"], r["kkt"], r["D"],
                  r["hyp"]))
@@ -250,12 +250,12 @@ def exp_cooption(a):
 
 
 def exp_tumor(a):
-    """Ventana de viabilidad angiogenica: barrido del CONSUMO tumoral.
+    """Angiogenic viability window: sweep of the tumor CONSUMPTION.
 
-    Mide, sobre un punto fijo ya relajado, la mejor anastomosis posible a cada
-    amplitud de consumo, con los tres terminos del campo por separado y el
-    exceso local de morfogeno. Es un barrido ESTATICO: no relaja, de modo que
-    es barato y da la ventana entera en segundos (FORMALISMO 25.3).
+    On an already relaxed fixed point it measures the best possible anastomosis at
+    each consumption amplitude, with the three terms of the field separately and the
+    local excess of morphogen. It is a STATIC sweep: it does not relax, so that
+    it is cheap and gives the whole window in seconds (FORMALISM 25.3).
     """
     kref, dead = load_ref(a, a.nx)
     net, V0, kw = build(a)
@@ -305,8 +305,8 @@ def exp_tumor(a):
                    excess=ratio, viable=int(fm > 0), kkt=m.kkt(k),
                    trustworthy=int(m.kkt(k) < a.kkt_tol))
         row_write(a.out, "tumor", row)
-        print("consumo=%5.2f hip_tum=%.3f mu=%.5f min_f=%+.3e cizalla=%.4f "
-              "lam*m=%.4f coste=%.4f exceso=%.3f viable=%d"
+        print("consumption=%5.2f hyp_tum=%.3f mu=%.5f min_f=%+.3e shear=%.4f "
+              "lam*m=%.4f cost=%.4f excess=%.3f viable=%d"
               % (ca, row["hyp_tum"], mu, fm, sh, mo, row["cost"], ratio, row["viable"]))
     net.set_sink_weights(np.ones(net.M))
     m.set_consumption(kc0)
@@ -321,50 +321,50 @@ def parser():
     p = argparse.ArgumentParser(description=__doc__,
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("exp", choices=sorted(EXPS))
-    p.add_argument("--nx", type=int, default=12, help="lado del enrejado (>=12)")
+    p.add_argument("--nx", type=int, default=12, help="side of the lattice (>=12)")
     p.add_argument("--sizes", type=int, nargs="+", default=[12, 16, 20, 24])
     p.add_argument("--b", type=float, default=1.6, help="exponente de coste; gamma = b/2")
     p.add_argument("--lam", type=float, default=2.0, help="ganancia morfogenica ABSOLUTA")
     p.add_argument("--lams", type=float, nargs="+", default=[0.0, 0.5, 1.0, 2.0, 5.0])
     p.add_argument("--O-frac", type=float, default=0.90,
-                   help="O* / O_max del estado sano (umbral FISICO)")
+                   help="O* / O_max of the healthy state (PHYSICAL threshold)")
     p.add_argument("--o-fracs", type=float, nargs="+", default=[0.85, 0.9, 0.95, 1.0])
-    p.add_argument("--ld-rel", type=float, default=0.20, help="l_dif(O2) / lado del dominio")
-    p.add_argument("--lm-rel", type=float, default=0.15, help="l_dif(morfogeno) / lado")
+    p.add_argument("--ld-rel", type=float, default=0.20, help="l_dif(O2) / side of the domain")
+    p.add_argument("--lm-rel", type=float, default=0.15, help="l_dif(morphogen) / side")
     p.add_argument("--kc", type=float, default=0.5)
     p.add_argument("--base-k", type=float, default=0.4)
     p.add_argument("--kmin-rel", type=float, default=0.02)
     p.add_argument("--domain-seed", type=int, default=0)
     p.add_argument("--max-steps", type=int, default=60000)
     p.add_argument("--kkt-tol", type=float, default=1e-5)
-    p.add_argument("--stages", type=int, default=8, help="solo grow")
+    p.add_argument("--stages", type=int, default=8, help="grow only")
     p.add_argument("--sprout-frac", type=float, default=0.10,
-                   help="solo grow: fraccion de aristas muertas que brota por estadio")
+                   help="grow only: fraction of dead edges that sprout per stage")
     p.add_argument("--seed-rel", type=float, default=0.01,
-                   help="solo grow: calibre del brote, en multiplos de la mediana viva")
+                   help="grow only: caliber of the sprout, in multiples of the live median")
     p.add_argument("--sprout-by", choices=["morphogen", "hypoxia", "viable",
                                            "random", "path"],
-                   default="morphogen", help="solo grow: que arista brota; "
-                   "`path` abre una anastomosis entera (FORMALISMO 25.1)")
+                   default="morphogen", help="grow only: which edge sprouts; "
+                   "`path` opens a whole anastomosis (FORMALISM 25.1)")
     p.add_argument("--cons-amps", type=float, nargs="+",
                    default=[1.0, 1.5, 2.0, 2.5, 3.0, 4.0, 5.0, 6.0, 8.0, 12.0, 16.0],
-                   help="solo tumor: consumo del disco, en multiplos del sano")
+                   help="tumor only: consumption of the disk, in multiples of the healthy one")
     p.add_argument("--dem-amp", type=float, default=1.0,
-                   help="solo tumor: extraccion del disco, en multiplos del sano")
+                   help="tumor only: extraction of the disk, in multiples of the healthy one")
     p.add_argument("--tumor-seed-rel", type=float, default=0.2,
-                   help="solo tumor: calibre de siembra de la ruta, en multiplos "
-                   "de la mediana viva; la banda viable medida es 0.07 a 1.5")
+                   help="tumor only: seeding caliber of the path, in multiples "
+                   "of the live median; the measured viable band is 0.07 to 1.5")
     p.add_argument("--r-tum", type=float, default=0.35,
-                   help="solo tumor: radio del disco, en fraccion del lado")
+                   help="tumor only: radius of the disk, as a fraction of the side")
     p.add_argument("--n-try", type=int, default=40,
-                   help="nodos hipoxicos desde los que se buscan anastomosis")
+                   help="hypoxic nodes from which anastomoses are sought")
     p.add_argument("--n-keep", type=int, default=100,
-                   help="rutas candidatas que se evaluan con el campo")
+                   help="candidate paths evaluated with the field")
     p.add_argument("--tissue", choices=["graph", "fem"], default="graph",
-                   help="operador tisular: laplaciano del grafo o P1 sobre la malla")
+                   help="tissue operator: graph Laplacian or P1 on the mesh")
     p.add_argument("--open-boundary", action="store_true")
     p.add_argument("--all-nodes", action="store_true",
-                   help="medir la interfaz tambien en el borde del dominio")
+                   help="measure the interface on the boundary of the domain too")
     p.add_argument("--force", action="store_true", help="recalcular la referencia")
     p.add_argument("--out", default="results")
     return p

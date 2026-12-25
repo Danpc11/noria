@@ -1,20 +1,20 @@
 """
-exp_theta_scan.py — Experimento 3: diagrama (b, lambda) del orden-parametro.
+exp_theta_scan.py - Experiment 3: (b, lambda) diagram of the order parameter.
 
-Diferencias con el barrido de v1, todas consecuencia de la auditoria:
+Differences from the v1 sweep, all of them a consequence of the audit:
 
-  - lambda se mide SIEMPRE en multiplos de la escala de equilibrio entre los dos
-    brazos medida en el propio estado reciproco de cada celda, no en unidades
-    absolutas. Un lambda nominal fijo significa cosas distintas a b distinto.
-  - b recorre el rango fisiologico del paper A, b en [0,25 , 1], mas dos valores
-    supra-fisiologicos como control de continuidad con el borrador.
-  - Theta se calcula del jacobiano ANALITICO, restringido a la subred viva y al
-    espacio tangente al presupuesto.
-  - Cada celda incluye la prueba dinamica: ante desacuerdo entre espectro e
-    integracion gana la integracion convergida. Si Re_max > 0 pero la
-    perturbacion decae, el autovalor es espurio y la celda se marca.
-  - Se reporta <m>: si la red abolio la hipoxia, Theta = 0 es trivial y la celda
-    no informa. Esa bandera es la que faltaba en el borrador.
+  - lambda is ALWAYS measured in multiples of the equilibrium scale between the two
+    arms measured in the reciprocal state of each cell itself, not in absolute
+    units. A fixed nominal lambda means different things at different b.
+  - b runs over the physiological range of paper A, b in [0.25 , 1], plus two
+    supra-physiological values as a continuity control with the draft.
+  - Theta is computed from the ANALYTIC Jacobian, restricted to the live subnetwork
+    and to the tangent space of the budget.
+  - Each cell includes the dynamical test: on disagreement between the spectrum and
+    the integration, the converged integration wins. If Re_max > 0 but the
+    perturbation decays, the eigenvalue is spurious and the cell is flagged.
+  - <m> is reported: if the network abolished the hypoxia, Theta = 0 is trivial and
+    the cell is uninformative. That flag is what the draft was missing.
 """
 import argparse
 import itertools
@@ -45,7 +45,7 @@ def cell(nx, ny, b, lam_mult, seed=0, base_k=0.3, kc=0.5, frac_hyp=0.5,
     if host:
         k0[hm] = host_scale * base_k
 
-    # (1) referencia reciproca
+    # (1) reciprocal reference
     m0 = NoriaModel(net, V0, gamma=gamma, lam=0.0, kmin=1e-10, kc=kc,
                    host_mask=hm, host_floor=host_scale * base_k if host else None)
     if host:
@@ -103,7 +103,7 @@ if __name__ == "__main__":
     ap.add_argument("--host", action="store_true")
     ap.add_argument("--max-steps", type=int, default=120000)
     ap.add_argument("--index", type=int, default=-1,
-                    help="si >=0, corre solo la celda con ese indice (SLURM array)")
+                    help="if >=0, run only the cell with that index (SLURM array)")
     ap.add_argument("--out", default="out/theta")
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)

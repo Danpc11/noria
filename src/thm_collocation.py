@@ -1,21 +1,21 @@
 """
-Teorema al alcance: Lambda = I  =>  espectro real?
+Theorem within reach: Lambda = I  =>  real spectrum?
 
-Reduccion algebraica. Con Lambda = I,  h = O* 1 - O  y
+Algebraic reduction. With Lambda = I,  h = O* 1 - O  and
       m = A Gm (O* 1 - GO A^T s) = const - W s(k),   W = A Gm GO A^T
-y como GO y Gm son funciones racionales del mismo laplaciano, CONMUTAN, luego W
-es simetrica semidefinida positiva.  El bloque morfogenico es  -lam W S'  con
+and since GO and Gm are rational functions of the same Laplacian, they COMMUTE, hence W
+is symmetric positive semidefinite.  The morphogenic block is  -lam W S'  with
 S' = ds/dk.
 
-  (i) Si S' fuese SIMETRICA, W S' seria semejante a W^{1/2} S' W^{1/2}
-      (simetrica) => espectro real.  La conjetura se reduce entonces a:
-          s(k) es un campo GRADIENTE?
-  (ii) s_e = beta l_e <|Q_e|> chi(k_e).  Aunque l|Q| lo fuera, multiplicar por
-      chi(k_e) (funcion de k_e sola) NO preserva la gradientidad.
+  (i) If S' were SYMMETRIC, W S' would be similar to W^{1/2} S' W^{1/2}
+      (symmetric) => real spectrum.  The conjecture then reduces to:
+          is s(k) a GRADIENT field?
+  (ii) s_e = beta l_e <|Q_e|> chi(k_e).  Even if l|Q| were one, multiplying by
+      chi(k_e) (a function of k_e alone) does NOT preserve the gradient property.
 
-Este script mide directamente las dos cosas en puntos fijos CONVERGIDOS:
-  - cuanto se aparta S' de ser simetrica (y si existe simetrizador diagonal)
-  - si el espectro del bloque y el del jacobiano completo tangente son reales
+This script measures both things directly at CONVERGED fixed points:
+  - how far S' departs from being symmetric (and whether a diagonal symmetrizer exists)
+  - whether the spectrum of the block and that of the full tangent Jacobian are real
 """
 import numpy as np
 from scipy.linalg import eig, qr
@@ -104,7 +104,7 @@ if __name__ == "__main__":
                   f"{r['theta']:>9.2e} {r['re_max']:>10.2e}")
 
 def asym_tan(m, k, J):
-    """Asimetria del jacobiano tangente BLANQUEADO por M = diag(eta/l)."""
+    """Asymmetry of the tangent Jacobian WHITENED by M = diag(eta/l)."""
     liv = m.live(k); idx = np.where(liv)[0]
     Jl = J[np.ix_(idx, idx)]
     w = np.sqrt(m.eta / m.net.l[idx])

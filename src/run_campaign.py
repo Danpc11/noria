@@ -1,33 +1,33 @@
 #!/usr/bin/env python3
 """
-run_campaign.py — campana completa, cada experimento como subproceso
-independiente, con `--procs` trabajadores.
+run_campaign.py - full campaign, each experiment as an independent
+subprocess, with `--procs` workers.
 
     python3 src/run_campaign.py --procs 26 --out results
 
-Orden de ejecucion (importa): los trabajos `ref` van PRIMERO y en serie por
-tamano, porque escriben el estado sano de referencia que el resto lee. Despues
-el resto corre en paralelo.
+Order of execution (it matters): the `ref` jobs go FIRST and in series by
+size, because they write the healthy reference state that the rest read. Afterwards
+the rest run in parallel.
 
-Fijado de hilos
----------------
-numpy/OpenBLAS decide su numero de hilos al importarse, de modo que la unica
-forma fiable de controlarlo por trabajo es arrancar cada uno con su propio
-entorno. Sin esto, N trabajos abren cada uno tantos hilos como CPUs vea la
-maquina y el escalado se hunde. Regla practica en el cluster:
+Thread pinning
+--------------
+numpy/OpenBLAS decides its number of threads on import, so that the only
+reliable way to control it per job is to start each one with its own
+environment. Without this, N jobs each open as many threads as there are CPUs
+on the machine and the scaling collapses. Rule of thumb on the cluster:
 
-    procs * threads  ~  numero de NUCLEOS FISICOS
+    procs * threads  ~  number of PHYSICAL CORES
 
-En una maquina de 53 nucleos / 104 hilos, `--procs 26 --threads 2` es el punto
-de partida. El trabajo es BLAS denso y el hyperthreading no ayuda.
+On a machine with 53 cores / 104 threads, `--procs 26 --threads 2` is the
+starting point. The work is dense BLAS and hyperthreading does not help.
 
-Memoria: el objeto pesado es el jacobiano denso E x E mas tres matrices del
-mismo tamano. A nx = 12 son unos 5 MB por trabajo; a nx = 24 (E ~ 1700) unos
-90 MB; a nx = 40 (E ~ 4800) unos 740 MB. Con 250 GB caben 26 trabajos hasta
-nx ~ 40; por encima, bajar `--procs`.
+Memory: the heavy object is the dense E x E Jacobian plus three matrices of the
+same size. At nx = 12 that is about 5 MB per job; at nx = 24 (E ~ 1700) about
+90 MB; at nx = 40 (E ~ 4800) about 740 MB. With 250 GB there is room for 26 jobs up to
+nx ~ 40; above that, lower `--procs`.
 
-Reanudable: un trabajo cuyo .npz y cuya fila ya existen se salta, salvo
-`--force`. Borrar la fila o el .npz para rehacerlo.
+Resumable: a job whose .npz and whose row already exist is skipped, unless
+`--force`. Delete the row or the .npz to redo it.
 """
 import argparse
 import itertools
@@ -44,7 +44,7 @@ PY = sys.executable
 
 def jobs(a):
     out = []
-    # 1) referencias, una por (nx, b, semilla de dominio)
+    # 1) references, one per (nx, b, domain seed)
     for nx, b, ds in itertools.product(a.sizes, a.b, a.domain_seeds):
         out.append(("ref", ["ref", "--nx", str(nx), "--b", repr(b),
                             "--domain-seed", str(ds)],
@@ -52,19 +52,19 @@ def jobs(a):
     if a.skip and "ref" in a.skip:
         out = []
     jb = []
-    # 2) barrido de lambda a O* fijo, al tamano base
+    # 2) sweep of lambda at fixed O*, at the base size
     if not (a.skip and "lam" in a.skip):
         for b, ds in itertools.product(a.b, a.domain_seeds):
             jb.append(("lam", ["lam", "--nx", str(a.sizes[0]), "--b", repr(b),
                                "--domain-seed", str(ds), "--O-frac", repr(a.o_fracs[0]),
                                "--lams"] + [repr(x) for x in a.lams], None))
-    # 3) barrido del umbral fisico de oxigeno
+    # 3) sweep of the physical oxygen threshold
     if not (a.skip and "ofrac" in a.skip):
         for b, ds in itertools.product(a.b, a.domain_seeds):
             jb.append(("ofrac", ["ofrac", "--nx", str(a.sizes[0]), "--b", repr(b),
                                  "--domain-seed", str(ds), "--lam", repr(a.lam),
                                  "--o-fracs"] + [repr(x) for x in a.o_fracs], None))
-    # 4) escalado con el tamano, punto de operacion fijo
+    # 4) scaling with size, fixed operating point
     if not (a.skip and "size" in a.skip):
         for b, ds in itertools.product(a.b, a.domain_seeds):
             jb.append(("size", ["size", "--b", repr(b), "--domain-seed", str(ds),
@@ -75,7 +75,7 @@ def jobs(a):
         for b, ds in itertools.product(a.b, range(a.starts)):
             jb.append(("reconcile", ["reconcile", "--nx", str(a.sizes[0]),
                                      "--b", repr(b), "--domain-seed", str(ds)], None))
-    # 6) ventana de viabilidad angiogenica en el consumo tumoral
+    # 6) angiogenic viability window in the tumor consumption
     if not (a.skip and "tumor" in a.skip):
         for b, ds in itertools.product(a.b, a.domain_seeds):
             jb.append(("tumor", ["tumor", "--nx", str(a.sizes[0]), "--b", repr(b),
@@ -105,7 +105,7 @@ def run_pool(a, items, procs, phase):
         if guard and not a.force and os.path.exists(os.path.join(a.out, guard)):
             continue
         todo.append((name, decorate(a, argv)))
-    print("[%s] %d trabajos, %d por correr, %d en paralelo x %d hilos"
+    print("[%s] %d jobs, %d to run, %d in parallel x %d threads"
           % (phase, len(items), len(todo), procs, a.threads))
     if a.dry_run:
         for n, c in todo:
@@ -180,11 +180,11 @@ def main():
                    help="quick (humo), size (escalado), full (campana completa)")
     p.add_argument("--procs", type=int, default=16)
     p.add_argument("--threads", type=int, default=2,
-                   help="hilos de BLAS por trabajo; procs*threads ~ nucleos fisicos")
+                   help="BLAS threads per job; procs*threads ~ physical cores")
     p.add_argument("--sizes", type=int, nargs="+", default=[12, 16, 20, 24])
     p.add_argument("--b", type=float, nargs="+", default=[1.6])
     p.add_argument("--lams", type=float, nargs="+", default=[0.0, 0.5, 1.0, 2.0, 5.0])
-    p.add_argument("--lam", type=float, default=2.0, help="lambda del punto de operacion")
+    p.add_argument("--lam", type=float, default=2.0, help="lambda of the operating point")
     p.add_argument("--o-fracs", type=float, nargs="+", default=[0.85, 0.9, 0.95, 1.0])
     p.add_argument("--domain-seeds", type=int, nargs="+", default=[0, 1, 2])
     p.add_argument("--starts", type=int, default=4, help="arranques en reconcile")
@@ -192,7 +192,7 @@ def main():
     p.add_argument("--lm-rel", type=float, default=0.15)
     p.add_argument("--max-steps", type=int, default=200000)
     p.add_argument("--tissue", choices=["graph", "fem"], default="graph",
-                   help="operador tisular: laplaciano del grafo o P1 (FORMALISMO 23)")
+                   help="tissue operator: graph Laplacian or P1 (FORMALISM 23)")
     p.add_argument("--open-boundary", action="store_true")
     p.add_argument("--skip", nargs="+", default=[],
                    help="familias a omitir: ref lam ofrac size tumor reconcile cooption")

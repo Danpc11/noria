@@ -1,6 +1,6 @@
 {
   "title": "noria: code for 'A bypass limit on vessel survival in tumor angiogenesis'",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "license": {"id": "MIT"},
   "upload_type": "software",
   "creators": [

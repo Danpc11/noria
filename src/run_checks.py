@@ -1,34 +1,34 @@
 #!/usr/bin/env python3
 """
-run_checks.py — suite de verificacion. Una fila por comprobacion con la
-cantidad medida, el valor que exige la teoria, la desviacion, la tolerancia y
-una bandera de aprobado. El codigo de salida es 1 si alguna falla, de modo que
-puede usarse como puerta de publicacion.
+run_checks.py - verification suite. One row per check with the measured
+quantity, the value the theory requires, the deviation, the tolerance and
+a pass flag. The exit code is 1 if any fails, so that it
+can be used as a publication gate.
 
-    python3 src/run_checks.py --out results      # todas
-    python3 src/run_checks.py --list             # que hace cada una
-    python3 src/run_checks.py --only C3 C7       # un subconjunto
+    python3 src/run_checks.py --out results      # all of them
+    python3 src/run_checks.py --list             # what each one does
+    python3 src/run_checks.py --only C3 C7       # a subset
 
-C1  principio de Thomson: dD/dk_e = -l_e <Q_e^2>/k_e^2
-C2  el presupuesto se conserva IDENTICAMENTE en k: grad(V).f = 0
-C3  identidad derivada: grad(V)^T J + l g''(k) f = 0 (solo se anula en el punto fijo)
-C4  lambda = 0 es flujo gradiente SOBRE la variedad: tangente blanqueado simetrico
-C5  compuerta del arbol: T = I, dQ/dk = 0, espectro real
-C6  continuidad del canal conducido en rho -> 0 (alcance y ganancia separados)
-C7  jacobiano analitico contra diferencias finitas, 7 combinaciones
-C8  Theta invariante bajo semejanza diagonal; Omega no lo es
-C9  ley de Murray y x = 2 + b en el regimen reciproco con presupuesto duro
-C10 J es AFIN en lambda (lo supone el criterio de pasividad)
-C11 S' = ds/dk es simetrizable con demanda unica y NO con demanda fluctuante
-C12 los operadores tisulares conmutan => W = A Gm GO A^T simetrica
-C13 el refinamiento del PASO baja el residuo KKT; mas pasos al mismo paso, no
-C14 geometria: fraccion de borde y escalado de la difusion con el tamano
-C15 FEM P1: prueba de parche exacta, y longitud de difusion frente al continuo
+C1  Thomson's principle: dD/dk_e = -l_e <Q_e^2>/k_e^2
+C2  the budget is conserved IDENTICALLY in k: grad(V).f = 0
+C3  derived identity: grad(V)^T J + l g''(k) f = 0 (vanishes only at the fixed point)
+C4  lambda = 0 is gradient flow ON the manifold: whitened tangent symmetric
+C5  tree gate: T = I, dQ/dk = 0, real spectrum
+C6  continuity of the conducted channel as rho -> 0 (range and gain separated)
+C7  analytic Jacobian against finite differences, 7 combinations
+C8  Theta invariant under diagonal similarity; Omega is not
+C9  Murray law and x = 2 + b in the reciprocal regime with a hard budget
+C10 J is AFFINE in lambda (the passivity criterion assumes it)
+C11 S' = ds/dk is symmetrizable with a single demand and NOT with a fluctuating demand
+C12 the tissue operators commute => W = A Gm GO A^T symmetric
+C13 refining the STEP lowers the KKT residual; more steps at the same step do not
+C14 geometry: boundary fraction and scaling of the diffusion with size
+C15 P1 FEM: exact patch test, and diffusion length against the continuum
 
-C13 y C14 informan ademas de verificar: C13 mide el suelo de residuo que fija
-el integrador explicito, que es la incertidumbre sistematica de todo Theta;
-C14 reporta la fraccion de borde, que por debajo de nx = 12 invalida cualquier
-medida de interfaz interna.
+C13 and C14 report as well as verify: C13 measures the residual floor set by
+the explicit integrator, which is the systematic uncertainty of every Theta;
+C14 reports the boundary fraction, which below nx = 12 invalidates any
+measure of an internal interface.
 """
 import argparse
 import os
@@ -184,8 +184,8 @@ def C5(net, rng):
     T = st["T"][np.ix_(tree, tree)]
     errT = float(np.max(np.abs(T - np.eye(int(tree.sum())))))
     th = m.theta(k)
-    ok = add("C5", "max|T - I| en un arbol", errT, 0.0, 1e-6)
-    ok &= add("C5", "autovalores complejos en un arbol", th["ncomplex"], 0, 0)
+    ok = add("C5", "max|T - I| on a tree", errT, 0.0, 1e-6)
+    ok &= add("C5", "complex eigenvalues on a tree", th["ncomplex"], 0, 0)
     return ok
 
 
@@ -196,7 +196,7 @@ def C6(net, rng):
     ms.V0 = m0.V0
     a = m0.state(k)["m"]
     d = float(np.max(np.abs(a - ms.state(k)["m"])) / max(np.max(np.abs(a)), 1e-300))
-    return add("C6", "salto en <m> al encender rho", d, 0.0, 1e-6)
+    return add("C6", "jump in <m> on switching rho on", d, 0.0, 1e-6)
 
 
 def C7(net, rng):
@@ -233,11 +233,11 @@ def C8(net, rng):
     Jg = (1.0 / g)[:, None] * Jl * g[None, :]
     t1, t2 = theta(Jl), theta(Jg)
     o1, o2 = omega(Jl), omega(Jg)
-    ok = add("C8", "cambio relativo de Theta bajo semejanza",
+    ok = add("C8", "relative change of Theta under similarity",
              abs(t1 - t2) / max(t1, 1e-300), 0.0, 1e-6,
-             "Omega pasa de %.3f a %.3f" % (o1, o2))
-    ok &= add("C8", "cambio relativo de Omega (NO invariante)",
-              abs(o1 - o2) / max(o1, 1e-300), 0.0, 0.0, "informativo",
+             "Omega goes from %.3f to %.3f" % (o1, o2))
+    ok &= add("C8", "relative change of Omega (NOT invariant)",
+              abs(o1 - o2) / max(o1, 1e-300), 0.0, 0.0, "informative",
               assertive=False)
     return ok
 
@@ -266,7 +266,7 @@ def C10(net, rng):
                np.max(np.abs(Js[2])))
     e3 = float(np.max(np.abs(Js[3] - (Js[0] + 3 * (Js[1] - Js[0])))) /
                np.max(np.abs(Js[3])))
-    return add("C10", "desviacion de la afinidad de J en lambda",
+    return add("C10", "departure from the affinity of J in lambda",
                max(e2, e3), 0.0, 1e-12)
 
 
@@ -301,16 +301,16 @@ def _symz(S):
 
 def C11(_net, _rng):
     res = {}
-    for nr, lbl in ((1, "unica"), (None, "ensemble")):
+    for nr, lbl in ((1, "single"), (None, "ensemble")):
         net = Net(6, 6, n_real=nr)
         V0 = float(np.sum(net.l * 0.4 ** 0.6))
         m = NoriaModel(net, V0, gamma=0.6, lam=1.0, Otarget=1e3, kmin=1e-10)
         k = m.project(0.4 * np.exp(0.6 * np.random.default_rng(3).standard_normal(net.E)))
         res[lbl] = _symz(_Sprime(net, m, k))
-    ok = add("C11", "asim tras simetrizar, demanda unica", res["unica"][1], 0.0, 1e-8)
-    ok &= add("C11", "pares con S'_ef S'_fe < 0, demanda unica",
-              res["unica"][0], 0.0, 1e-9)
-    ok &= add("C11", "pares con producto < 0, ensemble (debe ser > 0)",
+    ok = add("C11", "asym after symmetrizing, single demand", res["single"][1], 0.0, 1e-8)
+    ok &= add("C11", "pairs with S'_ef S'_fe < 0, single demand",
+              res["single"][0], 0.0, 1e-9)
+    ok &= add("C11", "pairs with product < 0, ensemble (must be > 0)",
               res["ensemble"][0], res["ensemble"][0], 0.0,
               "obstruccion de signo: %.3f" % res["ensemble"][0], assertive=False)
     return ok
@@ -323,8 +323,8 @@ def C12(net, rng):
     W = A @ (Gm @ (GO @ A.T))
     asym = float(np.linalg.norm(W - W.T) / np.linalg.norm(W))
     rk = int(np.linalg.matrix_rank(W, 1e-10))
-    ok = add("C12", "asimetria de W = A Gm GO A^T", asym, 0.0, 1e-12,
-             "rango %d de N = %d" % (rk, net.N))
+    ok = add("C12", "asymmetry of W = A Gm GO A^T", asym, 0.0, 1e-12,
+             "rank %d of N = %d" % (rk, net.N))
     return ok
 
 
@@ -339,13 +339,13 @@ def C13(net, rng):
     kkt_moresteps = m.kkt(k2)
     k3 = m.relax(k, max_steps=20000, tol=2e-4, prune_rel=0.0)["k"]
     kkt_finer = m.kkt(k3)
-    # Lo que se afirma es comparativo: apretar el PASO baja el residuo mas que
-    # anadir pasos al mismo paso. El valor absoluto del suelo depende del
-    # tamano y no se puede fijar con una tolerancia universal.
-    ok = add("C13", "kkt(paso fino) / kkt(mas pasos)",
+    # What is claimed is comparative: tightening the STEP lowers the residual more
+    # than adding steps at the same step. The absolute value of the floor depends
+    # on the size and cannot be fixed with a universal tolerance.
+    ok = add("C13", "kkt(finer step) / kkt(more steps)",
              kkt_finer / max(kkt_moresteps, 1e-300), 0.0, 1.0)
-    ok &= add("C13", "suelo de residuo del paso grueso", kkt_coarse, kkt_coarse,
-              0.0, "incertidumbre sistematica de todo Theta", assertive=False)
+    ok &= add("C13", "residual floor of the coarse step", kkt_coarse, kkt_coarse,
+              0.0, "systematic uncertainty of every Theta", assertive=False)
     return ok
 
 
@@ -356,17 +356,17 @@ def C14(_net, _rng):
         bf = n.boundary_fraction()
         D_O, D_m = n.diffusion(0.2, 0.15)
         ld = np.sqrt(D_O / 1.0) / max(nx - 1, 1)
-        ok &= add("C14", "l_dif(O2)/lado a nx = %d" % nx, ld, 0.20, 1e-9,
-                  "borde = %.3f" % bf)
+        ok &= add("C14", "l_dif(O2)/side at nx = %d" % nx, ld, 0.20, 1e-9,
+                  "boundary = %.3f" % bf)
     return ok
 
 
 def C15(_net, _rng):
-    """P1: prueba de parche, y longitud de difusion medida contra el continuo.
+    """P1: patch test, and diffusion length measured against the continuum.
 
-    El laplaciano del grafo y P1 se comparan con la funcion de Green exacta
-    K0(r/l)/(2 pi D), ajustada de la misma forma en los tres casos, de modo que
-    el sesgo del ajuste se cancela y lo que queda es error de discretizacion.
+    The graph Laplacian and P1 are compared with the exact Green function
+    K0(r/l)/(2 pi D), fitted in the same way in all three cases, so that
+    the bias of the fit cancels and what is left is discretization error.
     """
     import scipy.sparse as sp
     import scipy.sparse.linalg as spla
@@ -377,9 +377,9 @@ def C15(_net, _rng):
     for pb in (False, True):
         n = Net(8, 8, periodic_y=pb)
         K, M, tris, area = assemble(n)
-        ok &= add("C15", "K @ 1 (constantes en el nucleo), per=%d" % pb,
+        ok &= add("C15", "K @ 1 (constants in the kernel), per=%d" % pb,
                   float(np.max(np.abs(K @ np.ones(n.N)))), 0.0, 1e-12)
-        ok &= add("C15", "sum(M) - area del dominio, per=%d" % pb,
+        ok &= add("C15", "sum(M) - area of the domain, per=%d" % pb,
                   float(M.sum() - area), 0.0, 1e-10)
         ok &= add("C15", "prueba de parche P1, per=%d" % pb,
                   patch_test(n), 0.0, 1e-12)
@@ -406,24 +406,24 @@ def C15(_net, _rng):
         lf = fitlen(r, spla.spsolve((M + D_O * K).tocsc(), e), lo, hi)
         worst_g = max(worst_g, abs(lg - lx) / lx)
         worst_f = max(worst_f, abs(lf - lx) / lx)
-    ok &= add("C15", "err de l_dif, laplaciano del grafo", worst_g, worst_g, 0.0,
-              "informativo: deriva con el tamano", assertive=False)
+    ok &= add("C15", "err of l_dif, graph Laplacian", worst_g, worst_g, 0.0,
+              "informative: it drifts with size", assertive=False)
     ok &= add("C15", "err de l_dif, FEM P1", worst_f, 0.0, 0.25,
               "el grafo da %.0f%%; P1 da %.0f%%" % (100 * worst_g, 100 * worst_f))
     return ok
 
 
 def C16(_net, _rng):
-    """Los dos mandos del tumor son extensiones EXACTAS, y la ruta es una ruta.
+    """The two knobs of the tumor are EXACT extensions, and the path is a path.
 
-    1. `set_sink_weights(1)` devuelve la Qmat original, de modo que el barrido
-       de demanda contiene al modelo anterior como el caso w = 1.
-    2. `set_consumption(kcons)` constante devuelve el mismo operador de oxigeno
-       que el constructor, en los dos tejidos. Para FEM esto comprueba que
-       D(sqrt(k)) M D(sqrt(k)) = k M, que es lo unico que justifica usarlo como
-       coeficiente variable (FORMALISMO 25.3).
-    3. Las rutas de `path_candidates` son de aristas MUERTAS, con dos ramas
-       disjuntas desde el nodo semilla: si no, no son anastomosis.
+    1. `set_sink_weights(1)` returns the original Qmat, so that the demand
+       sweep contains the previous model as the case w = 1.
+    2. `set_consumption(kcons)` with a constant returns the same oxygen operator
+       as the constructor, in both tissues. For FEM this checks that
+       D(sqrt(k)) M D(sqrt(k)) = k M, which is the only thing that justifies using it as
+       a variable coefficient (FORMALISM 25.3).
+    3. The paths of `path_candidates` are of DEAD edges, with two branches
+       disjoint from the seed node: otherwise they are not anastomoses.
     """
     ok = True
     for tissue in ("graph", "fem"):
@@ -441,7 +441,7 @@ def C16(_net, _rng):
         before = m.lu_O.solve(rhs)
         m.set_consumption(np.full(n.N, 7.0))
         m.set_consumption(np.full(n.N, m.kcons_vec[0] * 0.0 + 1.0))
-        ok &= add("C16", "operador de O2 tras consumo 7 y 1, %s" % tissue,
+        ok &= add("C16", "O2 operator after consumption 7 and 1, %s" % tissue,
                   float(np.abs(m.lu_O.solve(rhs) - before).max()), 0.0, 1e-9)
     n = Net(12, 12, periodic_y=True)
     D_O, D_m = n.diffusion(0.2, 0.15)
@@ -459,8 +459,8 @@ def C16(_net, _rng):
         deg = np.bincount(n.edges[r].ravel(), minlength=n.N)
         if deg[t] != 2 or (deg > 2).any():
             bad_disj += 1
-    ok &= add("C16", "rutas con alguna arista viva", bad_live, 0, 0)
-    ok &= add("C16", "rutas que no son dos ramas disjuntas", bad_disj, 0, 0)
+    ok &= add("C16", "paths with some live edge", bad_live, 0, 0)
+    ok &= add("C16", "paths that are not two disjoint branches", bad_disj, 0, 0)
     return ok
 
 

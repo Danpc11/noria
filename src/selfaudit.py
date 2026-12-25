@@ -1,4 +1,4 @@
-"""Auditoria de mi propio codigo y metodologia."""
+"""Audit of my own code and methodology."""
 import numpy as np
 from noria import Net, NoriaModel
 
@@ -8,27 +8,27 @@ m0=NoriaModel(net,V0,gamma=g,lam=0.0,kmin=kmin)
 k=m0.solve_to_rest(bk*np.exp(0.05*rng.standard_normal(net.E)),max_steps=20000,prune_rel=0.0)['k']
 m0.Otarget=1e9; Ot=float(np.quantile(m0.state(k,full=True)['O'],0.5))
 
-print("== S1. es J afin en lambda? (passivity lo SUPONE) ==")
+print("== S1. is J affine in lambda? (passivity ASSUMES it) ==")
 Js=[]
 for lam in (0.0,1.0,2.0,3.0):
     M=NoriaModel(net,V0,gamma=g,lam=lam,Otarget=Ot,kmin=kmin); M.dead=m0.dead.copy()
     J,_=M.jacobian(k,mask_frozen=False); Js.append(J)
-lin=Js[0]+2*(Js[1]-Js[0])          # prediccion afin para lam=2
+lin=Js[0]+2*(Js[1]-Js[0])          # affine prediction for lam=2
 err2=np.max(np.abs(Js[2]-lin))/np.max(np.abs(Js[2]))
 lin3=Js[0]+3*(Js[1]-Js[0])
 err3=np.max(np.abs(Js[3]-lin3))/np.max(np.abs(Js[3]))
-print(f"   error de afinidad en lam=2: {err2:.2e}   en lam=3: {err3:.2e}")
+print(f"   affinity error at lam=2: {err2:.2e}   at lam=3: {err3:.2e}")
 
-print("\n== S2. passivity: copia superficial del modelo ==")
+print("\n== S2. passivity: shallow copy of the model ==")
 M=NoriaModel(net,V0,gamma=g,lam=2.0,Otarget=Ot,kmin=kmin); M.dead=m0.dead.copy()
 p=M.passivity(k)
-print(f"   lam*={p['lam_star']:.4g}  lmin_Q={p['lmin_Q']:.2e}  pasivo={p['passive']}")
+print(f"   lam*={p['lam_star']:.4g}  lmin_Q={p['lmin_Q']:.2e}  passive={p['passive']}")
 M2=NoriaModel(net,V0,gamma=g,lam=2.0,Otarget=Ot,kmin=kmin); M2.dead=m0.dead.copy()
-_=M2.state(k,full=True)            # ensucia cache
+_=M2.state(k,full=True)            # dirties the cache
 p2=M2.passivity(k)
-print(f"   tras tocar el cache: lam*={p2['lam_star']:.4g} (debe ser identico)")
+print(f"   after touching the cache: lam*={p2['lam_star']:.4g} (must be identical)")
 
-print("\n== S3. convergencia real de las celdas del barrido de interfaz ==")
+print("\n== S3. real convergence of the cells of the interface sweep ==")
 for q in (0.15,0.5,0.85):
     Otq=float(np.quantile(m0.state(k,full=True)['O'],q)) if q else Ot
     mr=NoriaModel(net,V0,gamma=g,lam=0.0,Otarget=Otq,kmin=kmin); mr.dead=m0.dead.copy()
@@ -42,8 +42,8 @@ for q in (0.15,0.5,0.85):
         print(f"   q={q} pasos={ms:6d} kkt={th['kkt']:.1e} fiable={th['trustworthy']} "
               f"ncplx={th['ncomplex']:2d} Theta={th['theta']:.2e}")
 
-print("\n== S4. el resultado central, a varios tamanos y semillas ==")
-print(f"   {'n':>3} {'sd':>3} {'b':>4} {'caso':>7} {'perim':>6} {'kkt':>8} {'lam*':>9} {'cplx':>5} {'Theta':>9}")
+print("\n== S4. the central result, at several sizes and seeds ==")
+print(f"   {'n':>3} {'sd':>3} {'b':>4} {'case':>7} {'perim':>6} {'kkt':>8} {'lam*':>9} {'cplx':>5} {'Theta':>9}")
 def perim(net,h):
     hb=(h>0).astype(int); return int(np.sum(hb[net.edges[:,0]]!=hb[net.edges[:,1]]))
 for (nx,ny,b,sd) in [(5,5,1.6,0),(5,5,1.6,1),(6,6,1.6,0),(6,6,2.4,0),(7,7,1.6,0)]:
@@ -67,8 +67,8 @@ for (nx,ny,b,sd) in [(5,5,1.6,0),(5,5,1.6,1),(6,6,1.6,0),(6,6,2.4,0),(7,7,1.6,0)
 import numpy as np
 from noria import Net, NoriaModel
 bk=0.4
-print("\n== S4. el resultado central, a varios tamanos y semillas ==")
-print(f"   {'n':>3} {'sd':>3} {'b':>4} {'caso':>7} {'perim':>6} {'kkt':>8} {'lam*':>9} {'cplx':>5} {'Theta':>9}")
+print("\n== S4. the central result, at several sizes and seeds ==")
+print(f"   {'n':>3} {'sd':>3} {'b':>4} {'case':>7} {'perim':>6} {'kkt':>8} {'lam*':>9} {'cplx':>5} {'Theta':>9}")
 def perim(net,h):
     hb=(h>0).astype(int); return int(np.sum(hb[net.edges[:,0]]!=hb[net.edges[:,1]]))
 for (nx,ny,b,sd) in [(5,5,1.6,0),(5,5,1.6,1),(6,6,1.6,0),(5,5,2.4,0)]:

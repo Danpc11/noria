@@ -1,18 +1,18 @@
 #!/usr/bin/env python3
 """
-collect.py — junta las tablas por experimento en results/summary.tsv.
+collect.py - joins the per-experiment tables into results/summary.tsv.
 
     python3 src/collect.py --out results
 
-Anade dos columnas derivadas que es util tener rebaseadas:
+It adds two derived columns that it is useful to have rebased:
 
-  D_ratio   disipacion de la celda dividida por la del estado SANO del mismo
-            (nx, b, semilla). Es el analogo del exceso de disipacion.
-  usable    1 solo si la fila esta convergida (trustworthy) Y el estado no esta
-            en la frontera del conjunto hipoxico (hyp_margin > 1e-6). Las filas
-            con usable = 0 NO deben entrar en ninguna figura ni conclusion:
-            fuera del punto fijo la restriccion tangente no es legitima y Theta
-            no tiene contenido (docs/FORMALISMO.md seccion 2).
+  D_ratio   dissipation of the cell divided by that of the HEALTHY state of the same
+            (nx, b, seed). It is the analogue of the excess dissipation.
+  usable    1 only if the row converged (trustworthy) AND the state is not
+            on the boundary of the hypoxic set (hyp_margin > 1e-6). Rows
+            with usable = 0 must NOT enter any figure or conclusion:
+            away from the fixed point the tangent restriction is not legitimate and Theta
+            has no content (docs/FORMALISM.md section 2).
 """
 import argparse
 import os
@@ -57,7 +57,7 @@ def main():
             rows.append(r)
 
     if not rows:
-        print("nada que juntar en %s" % a.out)
+        print("nothing to join in %s" % a.out)
         return
     cols = []
     for r in rows:
