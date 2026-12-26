@@ -335,13 +335,18 @@ The first two cases are the statement that A is D-symmetrizable, for which the
 equivalence of stability, D-stability and the Lyapunov condition is known in the
 Lotka-Volterra literature. `factor.py` runs all of it.
 
-**Where this leaves the campaign.** Of the 1008 states of the tumour campaign,
-769 have c of uniform sign, all of them with c < 0, so in 76.3 % of states the
-gap closes and the signal condition is necessary. But **none of the 6867 vessels
-below the limit lies in such a state**: every state that holds a below-limit
-vessel has mixed signs. The closure covers the states where there is nothing to
-decide. For the claim the manuscript rests on, the gap stays open, and that has
-to be said plainly.
+**The open row is closed (v1.6.0).** With P = {c > 0} and Q = {c < 0}, Gamma A
+is similar to K - R, K skew and R = diag(-s N_PP s, s N_QQ s). Stability for
+every rate requires N_PP <= 0 and N_QQ >= 0; strict inequalities are sufficient.
+The proof, the null-set exception and the checks are in `dstable.py`.
+
+**Where this leaves the campaign.** `run_dstable.py` regrows the 1008 states.
+223 have c < 0 throughout (the 769 of v1.4.0 was a 0/0 read as negative at the
+dominant bridge). 220 are mixed and below the cost cap: all satisfy the block
+criterion strictly and hold 6379 of the 6867 vessels below the limit, so they
+are stable for every rate. 565 are at the cap, where the dominant vessel fails
+Eq. (14) at the price of the state; 19 of them hold the other 488 vessels. Those
+are fixed-budget states and stay under the weaker statement below.
 
 *What is not settled.* The two do not meet. The pairwise conditions are necessary
 but not sufficient: of 40 constructed cases with every pairwise form negative and S

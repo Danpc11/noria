@@ -1,5 +1,35 @@
 # Changelog
 
+## 1.6.0 (2026-12-26)
+
+The open case of the factorisation is closed at fixed price.
+
+- `src/dstable.py`, new. With P = {theta > 0} and Q = {theta < 0}, the matrix
+  Gamma A is similar to K - R with K skew (the P-Q coupling) and
+  R = diag(-s N_PP s, s N_QQ s). Stability for every positive rate requires
+  N_PP <= 0 and N_QQ >= 0, and strict inequalities are sufficient, with the
+  Lyapunov function sum z^2 / (Gamma |theta|) for every Gamma. The only
+  exception is a null set with kernel vectors of matching sign pattern. The
+  three settled cases are special cases.
+- The conjecture of 1.5.0 is true off that null set and false on it: the block
+  conditions are exactly the P0 family (mixed minors are automatic), and a 3x3
+  matrix with every signed minor non-negative and eigenvalues +-i sqrt(2) is
+  given. "Diagonal plus PSD" is every symmetric matrix, so the class has no
+  extra structure.
+- `src/run_dstable.py`, new, with `results/bound/dstable.jsonl`: the criterion
+  on the 1008 states of the tumour campaign, regrown from the same seeds (open
+  vessels and vessels below the limit match `tumor.jsonl` in all 1008).
+  223 states have theta < 0 throughout; 220 are mixed, below the cost cap, and
+  satisfy the criterion strictly (6379 of the 6867 vessels below the limit);
+  565 are at the cap, where one vessel fails Eq. (14) at the price of the state
+  and only the cap holds it (19 of them hold the other 488 vessels).
+- Correction: 1.4.0 counted 769 states with theta of one sign. That count read
+  theta = -2 where the stored eta/(1-T) was 0/0, which is the dominant bridge of
+  the 546 capped states without a vessel below the limit. There theta > 0. The
+  count of one-sign states is 223.
+- Not closed: fixed budget, where only the sufficient condition of
+  `robust_budget.py` is available.
+
 ## 1.5.0 (2026-12-26)
 
 A conjecture that would close the open case, and the evidence for it.
