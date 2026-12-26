@@ -47,6 +47,8 @@ python3 src/run_blockade.py --data ~/data/TDA-Tumour-Vasculature --out results/b
 python3 src/run_snap.py results/bound/snaps.json                     # networks of Fig. 2D
 python3 src/run_hetero.py --procs 50 --reps 24 --out results/bound/hetero.jsonl   # sprouts of unequal size
 python3 src/counterexample.py                                        # the signal condition is not necessary
+python3 src/robust.py                                                # the margin is the Jacobian diagonal, at fixed price
+python3 src/robust_budget.py                                         # the same question at fixed budget
 python3 src/make_figures.py results/bound paper/figures
 ```
 

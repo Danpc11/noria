@@ -141,3 +141,102 @@ def test_coupled_signal_counterexample():
     assert eta[low][0] < 1 - al                              # and Eq. (15) too
     assert np.linalg.eigvals(jac(mob)).real.max() < 0        # stable under the mobility
     assert np.linalg.eigvals(jac(bare)).real.max() > 0       # unstable without it
+
+
+def test_closed_form_of_the_budget_jacobian():
+    """J_Gamma = diag(Gamma) (I - p q^T/q.p) A with q = v*Gamma, against the field."""
+    from robust_budget import (network, state, jacobian_closed_form)
+    al = 0.5
+    Bm, F, w0 = network(3)
+    n = len(w0)
+    p0, _, _, _ = state(Bm, F, w0)
+    c = p0 / (al * w0 ** al)
+    v = al * c * w0 ** al
+
+    def field(y, gamma):
+        w = np.exp(y)
+        p, _, _, _ = state(Bm, F, w)
+        price = al * c * w ** al
+        mu = (price * gamma * p).sum() / (price * gamma * price).sum()
+        return gamma * (p - mu * price)
+
+    def fixed_price(y):
+        w = np.exp(y)
+        p, _, _, _ = state(Bm, F, w)
+        return p - al * c * w ** al
+
+    h = 1e-6
+    A = np.array([(fixed_price(np.log(w0) + h * e) - fixed_price(np.log(w0) - h * e)) / (2 * h)
+                  for e in np.eye(n)]).T
+    rng = np.random.default_rng(0)
+    for _ in range(3):
+        gamma = np.exp(rng.uniform(-3, 3, n))
+        Jn = np.array([(field(np.log(w0) + h * e, gamma) - field(np.log(w0) - h * e, gamma)) / (2 * h)
+                       for e in np.eye(n)]).T
+        Jf = jacobian_closed_form(A, v, v, gamma)
+        assert np.abs(Jn - Jf).max() / np.abs(Jn).max() < 1e-6
+
+
+def test_pairwise_growth_rate_does_not_depend_on_the_rates():
+    """With the budget fixed, the sign along u_ef = 1_e/v_e - 1_f/v_f is rate free."""
+    from robust_budget import jacobian_closed_form
+    rng = np.random.default_rng(7)
+    n = 6
+    v = np.exp(rng.uniform(-1.5, 1.5, n))
+    p = np.exp(rng.uniform(-1.5, 1.5, n))
+    w = v / p
+    A = rng.standard_normal((n, n)) / w[:, None]
+    for e in range(n):
+        for f in range(e + 1, n):
+            u = np.zeros(n)
+            u[e], u[f] = 1.0 / v[e], -1.0 / v[f]
+            form = u @ (w * (A @ u))
+            signs = set()
+            for ge, gf in ((1.0, 1.0), (10.0, 1.0), (1.0, 10.0), (100.0, 3.0)):
+                gamma = np.full(n, 1e-9)
+                gamma[e], gamma[f] = ge, gf
+                signs.add(np.sign((jacobian_closed_form(A, p, v, gamma) @ u)[e] / u[e]))
+            assert len(signs) == 1
+            assert next(iter(signs)) == np.sign(form)
+
+
+def test_lyapunov_gives_the_second_variation():
+    """V = z^T Gamma^-1 z / 2 obeys Vdot = -H(z) on the budget tangent space."""
+    from robust_budget import (network, state, tangent_basis,
+                               jacobian_closed_form, second_variation)
+    al = 0.5
+    Bm, F, w0 = network(2)
+    n = len(w0)
+    p, T, M, _ = state(Bm, F, w0)
+    A = (1 - al) * np.diag(p) - 2 * M
+    S = (A + A.T) / 2
+    assert np.abs(A - A.T).max() / np.abs(A).max() < 1e-10
+    Q = tangent_basis(p)
+    rng = np.random.default_rng(1)
+    for _ in range(10):
+        gamma = np.exp(rng.uniform(-4, 4, n))
+        J = jacobian_closed_form(A, p, p, gamma)
+        z = Q @ rng.standard_normal(n - 1)
+        assert abs(p @ z) < 1e-10 * np.abs(p).max()
+        H = second_variation(z, p, M, al)
+        assert abs(z @ ((1.0 / gamma) * (J @ z)) - z @ (S @ z)) < 1e-9 * max(abs(H), 1e-12)
+        assert abs(H + z @ (S @ z)) < 1e-9 * max(abs(H), 1e-12)
+
+
+@pytest.mark.parametrize("al", [0.37, 0.5, 0.65])
+def test_fixed_budget_bound_is_H_on_one_direction(al):
+    """H(1_e - s_e 1) = p_e[2T_e - (1-a) - (1+a) s_e], and that direction is
+    in the budget tangent space."""
+    from robust_budget import network, state, second_variation
+    for seed in range(4):
+        Bm, F, w0 = network(seed)
+        n = len(w0)
+        p, T, M, _ = state(Bm, F, w0)
+        s = p / p.sum()
+        e = int(np.argmin(T))
+        z = -np.ones(n) * s[e]
+        z[e] += 1.0
+        assert abs(p @ z) < 1e-12 * np.abs(p).max()
+        H = second_variation(z, p, M, al)
+        formula = p[e] * (2 * T[e] - (1 - al) - (1 + al) * s[e])
+        assert abs(H - formula) < 1e-10 * max(abs(formula), 1e-12)

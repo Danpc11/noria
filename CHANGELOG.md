@@ -1,5 +1,33 @@
 # Changelog
 
+## 1.2.0 (2026-12-26)
+
+Stability read as a property of the state and not of the adaptation rates. The
+bound itself is unchanged; what changes is in what sense it is necessary.
+
+- `src/robust_budget.py`, new: the same question as `robust.py`, at fixed budget.
+  The multiplier that holds the cost must be weighted by the same rates, so the
+  fixed-price argument does not carry over. What does: a closed form for the
+  Jacobian, `J = diag(G)(I - p q^T/q.p) A` with `q = v*G`; a Lyapunov function
+  `V = z^T diag(w) G^-1 z / 2` whose derivative on the budget tangent space is
+  `z^T S z` for every positive diagonal rate, with no symmetry and no potential
+  needed; and, from the two-vessel limit, one necessary condition per pair of
+  vessels in place of one per vessel.
+- The criterion `[phi/(1-phi)] eta/(1-T) < 2` of 1.1.0 is withdrawn. It asked for
+  symmetrizability, which the Lyapunov argument shows is not what is needed. The
+  counterexample of `counterexample.py` is unchanged but reads differently: its
+  offending vessel has Jacobian diagonal +4.399 and the largest eigenvalue tends
+  to +4.397 as the other rates vanish, so the state is stable only for a tuned
+  set of rates, which is what the signal condition flags.
+- `docs/THEORY.md`: a subsection "Stability that does not depend on the
+  adaptation rates" with both halves, and two open points. The sharp
+  rate-independent condition at fixed budget is not known: the pairwise
+  conditions are necessary and `S` negative definite on the tangent space is
+  sufficient, and neither implies the other.
+- `tests/test_bound.py`: four more checks, for the closed form, the
+  rate-independence of the pairwise sign, the Lyapunov identity and the
+  fixed-budget bound as `H` on one direction. 15 checks in 0.4 s.
+
 ## 1.1.0 (2026-12-26)
 
 Answers to a review of the manuscript. The bound itself is unchanged.

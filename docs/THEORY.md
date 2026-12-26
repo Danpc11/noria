@@ -86,6 +86,14 @@ that it is a local minimum. A vessel below the bound makes **the network**
 unstable; it is not always that vessel that closes. The bound is a necessary
 condition, not a sufficient one, and it assumes a steady state.
 
+Equation (1) also carries an adaptation rate per vessel that nothing fixes, so
+"stable" can mean stable for the rates used in a simulation or stable for every
+positive rate. The two differ, and the second is the one the bound should assert.
+At fixed price the bound is necessary in that stronger sense; at fixed budget it
+follows from a sufficient condition and is not known to be necessary. The
+subsection "Stability that does not depend on the adaptation rates" in section 5
+gives both, with `robust.py` and `robust_budget.py`.
+
 With prescribed pressures the fixed-price bound holds with the fixed-pressure
 nodes set to zero: that resistance is never larger, so T < (1−α)/2 violates it
 too. A vessel made of segments in series counts as one vessel only if there is no
@@ -144,6 +152,89 @@ in every vessel. In the tumor campaign that holds for 1475 of the 6867 vessels
 below the limit, so for the other 5392 the fact that they all satisfy
 eta > 1 - alpha is an observation and not an identity.
 
+The next subsection supersedes that criterion. Symmetrizability turns out not to
+be what the argument needs, and the state above is flagged correctly once
+stability is asked of the adaptation rates as well as of the state.
+
+### Stability that does not depend on the adaptation rates
+
+Equation (1) carries a rate Gamma_e per vessel that nothing fixes. A state whose
+stability depends on those rates is stable only for a tuned endothelium, which is
+not what the bound is meant to assert. Asking for stability under *every* positive
+diagonal rate removes the ambiguity, and both halves of the bound survive it,
+by different arguments.
+
+**Fixed price** (`robust.py`). In x = ln w the diagonal of the Jacobian is, exactly
+and for any signal,
+
+    df_e/dx_e = -(<Delta_e^2> + S_e) [ 2T(1-phi) + eta*phi - (1-alpha) ]
+
+so the margin of the signal condition *is* the diagonal entry, up to a positive
+factor. Checked on 400 vessels of 40 networks: worst relative error 4.7e-9, signs
+agree 400 of 400. If a state is stable for every positive Gamma then every
+diagonal entry is negative, so the condition is necessary: take Gamma_e = 1 and
+epsilon elsewhere, and as epsilon goes to zero the spectrum tends to that diagonal
+entry together with n-1 zeros. The counterexample above has diagonal +4.399 and its
+largest eigenvalue tends to +4.397 in that limit, so it is not a counterexample to
+the rate-independent reading; it is a state that is stable only for the particular
+mobility used in the campaigns.
+
+**Fixed budget** (`robust_budget.py`). Here the multiplier that holds the budget
+must be weighted by the same rates, so the rates and the multiplier are not
+independent and the limit above degenerates: slow every vessel but one and the
+budget pins that one too. Linearising gives the closed form
+
+    J_Gamma = diag(Gamma) ( I - p q^T / q.p ) A,   q = v .* Gamma,
+
+with v_e = w_e dV/dw_e, A the fixed-price Jacobian and no Gamma anywhere in A
+(checked against finite differences of the field itself, with mu recomputed from
+the rates at every evaluation, worst relative error 3.1e-9 over 240 cases).
+Write w = v/p, M = diag(w) A and S = (M + M^T)/2. Two things follow.
+
+*Sufficiency.* V(z) = (1/2) z^T diag(w) Gamma^-1 z is positive definite for every
+positive Gamma, and on the budget tangent space {v.z = 0}
+
+    dV/dt = z^T diag(w) A z - (z^T diag(w) p)(q^T A z)/(q.p) = z^T S z
+
+because diag(w) p = v and z^T v = 0 kills the projector term. So **S negative
+definite on the tangent space is sufficient for stability under every positive
+diagonal rate, and no potential is required**: symmetry of diag(w)A is never used.
+Checked on 600 random cases, worst relative error 7.9e-13, and on 16 constructed
+cases with the antisymmetric part up to eight times the symmetric one, none of
+which any of 4000 rates destabilised.
+
+For the shear-only field this is the second variation itself: A = (1-alpha) diag(p)
+- 2M is symmetric and H(z) = -z^T S z, so H >= 0 on the tangent space is exactly
+the sufficient condition. The manuscript's test direction z = 1_e - s_e*1 lies in
+that space and H on it reproduces p_e[2T_e - (1-alpha) - (1+alpha) s_e] to 4.7e-15
+over eight networks and three values of alpha.
+
+*Necessity, in the weaker pairwise form.* Slow every vessel but two, e and f. The
+budget leaves exactly one direction of motion,
+
+    u_ef = 1_e/v_e - 1_f/v_f,
+
+which does not depend on the rates, so neither does the sign of the growth rate
+along it:
+
+    lam_ef = v_e v_f [ p_f (A u)_e - p_e (A u)_f ] / (v_e p_e + v_f p_f),
+
+whose sign is that of u^T S u. Confirmed in 589 of 589 pairs, with no pair changing
+sign across four choices of the rates on the pair. So at fixed budget the
+per-vessel condition of fixed price becomes **one condition per pair**: with the
+budget fixed a vessel cannot grow alone, it has to take material from another one.
+
+*What is not settled.* The two do not meet. The pairwise conditions are necessary
+but not sufficient: of 40 constructed cases with every pairwise form negative and S
+indefinite on the tangent space, all 40 were destabilised by some rate vector, with
+the largest real part reaching +91. And S negative definite is not necessary: of
+300 random cases, 36 had S indefinite yet survived 3000 rate vectors. The sharp
+condition therefore lies strictly between the two, and we do not have it.
+
+The consequence for the manuscript is one-sided and should be stated as such. At
+fixed price the bound is necessary for stability under every rate. At fixed budget
+it is a consequence of a sufficient condition, not a necessary one.
+
 ## 6. The metabolic signal of a tumor
 
 Taking the metabolic stimulus of Pries, Secomb and Gaehtgens (1998),
@@ -178,6 +269,8 @@ the tumor argument on.
 | `run_tumor.py` | tumor angiogenesis and blockade of the signal |
 | `run_hetero.py` | the same campaign with sprouts of unequal caliber |
 | `counterexample.py` | a stable state that violates the signal condition |
+| `robust.py` | the signal margin as the diagonal of the Jacobian, at fixed price |
+| `robust_budget.py` | the same question at fixed budget: closed form, Lyapunov function, pairwise conditions |
 | `run_collapse.py` | continuation to the vessel that takes over the flow |
 | `run_blockade.py` | loops per vessel in the treated MC38 and KPL-4 tumors |
 | `run_real.py` | the measured networks of T. W. Secomb |
@@ -249,6 +342,19 @@ which vessels cannot be held, not which one will close first.
   flow measurement.
 * The bound with a signal is proved only for a local signal. Transported and
   shared signals are checked numerically.
+* **The sharp rate-independent condition at fixed budget is not known.** The
+  pairwise conditions are necessary and S negative definite on the tangent space
+  is sufficient, and neither implies the other: 40 of 40 constructed states with
+  every pairwise form negative and S indefinite were destabilised by some rate
+  vector, and 34 of 300 random states with S indefinite survived 3000 of them.
+  Closing that gap would make the fixed-budget bound necessary for robust
+  stability, as the fixed-price one already is.
+* The fixed-price margin is not a good approximation to the fixed-budget
+  condition for a vessel of small budget share. The two *bounds* differ only by
+  (1+alpha) s_e/2, which is under 1 % of the bound for every vessel below the
+  limit in the tumor campaign, but the rate-independent conditions converge only
+  to first order in v_e/v_f with a prefactor set by the off-diagonal entries of
+  diag(w)A: at a ratio of 1e-2 the median relative error is still 0.20.
 
 ## 10. Precedent
 
