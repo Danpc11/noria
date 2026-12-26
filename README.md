@@ -49,6 +49,7 @@ python3 src/run_hetero.py --procs 50 --reps 24 --out results/bound/hetero.jsonl 
 python3 src/counterexample.py                                        # the signal condition is not necessary
 python3 src/robust.py                                                # the margin is the Jacobian diagonal, at fixed price
 python3 src/robust_budget.py                                         # the same question at fixed budget
+python3 src/minors.py                                                # the higher-order necessary conditions
 python3 src/make_figures.py results/bound paper/figures
 ```
 

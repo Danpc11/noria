@@ -224,6 +224,69 @@ sign across four choices of the rates on the pair. So at fixed budget the
 per-vessel condition of fixed price becomes **one condition per pair**: with the
 budget fixed a vessel cannot grow alone, it has to take material from another one.
 
+### The conditions the bound does not use
+
+At fixed price the Jacobian is diag(Gamma) A with A free of the rates, so
+stability under every positive rate is exactly *D-stability* of A, a notion
+studied since the 1950s. Three things follow from that literature.
+
+The Lyapunov function above is a classical sufficient condition. Its direct
+statement is Proposition 1 of Cross (1978): if some D > 0 makes A D + D A^T
+negative definite then A is D-stable. Cross calls that Volterra-Lyapunov
+stability. Arrow and McManus (1958) prove the case D = I, that negative
+quasi-definite matrices are D-stable, and that D-stability survives diagonal
+similarity; the two together give the general condition. The construction here
+is that condition with D = diag(w) Gamma^-1.
+
+Half of the gap below is known and half is ours. Cross's Proposition 1 gives
+the sufficiency. For the other direction, Carlson, Datta and Johnson (1982)
+state that P0+ is necessary for D-stability, that a diagonal solution of the
+Lyapunov equation is sufficient, and that the three coincide for tridiagonal
+matrices; they do not show that D-stability fails to imply the Lyapunov
+condition in general. So the 34 of 300 states are a numerical observation here,
+not a cited theorem. What is citable is that a complete characterisation of
+D-stability is known only up to order four, so the gap will not close by trying
+harder.
+
+**The shear-only case closes by citation.** Theorem 2 of Cross gives that for
+normal matrices the three stability types are all equivalent to stability, and
+that a symmetric matrix is stable exactly when it lies in P. Theorem 2 of Arrow
+and McManus gives that C is D-stable if and only if E C E^-1 is, for diagonal E.
+Without a signal diag(w)A is symmetric, so A = diag(1/w) S and, with
+E = diag(sqrt(w)), E A E^-1 = diag(1/sqrt(w)) S diag(1/sqrt(w)) is symmetric.
+A is therefore diagonally similar to a symmetric matrix, and there stability,
+D-stability and the Lyapunov condition coincide: no gap at all. Checked on 18
+states, the similarity symmetric to 4e-9 with the spectra agreeing. The gap is a
+property of the coupled signal, not of the bound.
+
+The useful part: a D-stable matrix is a P0+ matrix, so every signed principal
+minor must be non-negative, and Eq. (14) is only the order-one case (Cross 1978,
+corollary to Theorem 1, who attributes the D-stable case to Johnson 1974). The
+signed principal minor of order j is (-1)^j times the ordinary one, which is the
+determinant of the corresponding block of -A. Writing the conditions on -A,
+
+    order 1:  -A_ee >= 0                       Eq. (14)
+    order 2:   A_ee A_ff - A_ef A_fe >= 0      for every pair
+    order k:   det( (-A)[S,S] ) >= 0           for every S of size k
+
+Orders two and up are necessary and unused. They are genuinely binding: of 30
+matrices that satisfy Eq. (14) in every vessel but fail one order-two condition,
+all 30 were destabilised by some rate vector, the largest real part reaching
++111. `minors.py` computes them.
+
+Against Eq. (14) they are the stronger test in every regime: of 774 shear-only
+states that satisfy Eq. (14) everywhere, 715 fail an order-two condition, and
+those states are indeed unstable. Against the theory already here they add
+nothing in the shear-only case, where diag(w)A is symmetric and the signed
+minors are positive exactly when the second variation is, so they repackage
+H >= 0. They are new information only with a flow-coupled signal, where the
+second variation stops deciding.
+
+Whether they bite there is untested. With the metabolic signal Eq. (14) failed
+somewhere in all 1200 states built for the check, so the premise was never met;
+those are stationary states made by choosing the cost, not relaxed ones. The
+test needs a relaxation that keeps the incidence matrix.
+
 *What is not settled.* The two do not meet. The pairwise conditions are necessary
 but not sufficient: of 40 constructed cases with every pairwise form negative and S
 indefinite on the tangent space, all 40 were destabilised by some rate vector, with
@@ -271,6 +334,7 @@ the tumor argument on.
 | `counterexample.py` | a stable state that violates the signal condition |
 | `robust.py` | the signal margin as the diagonal of the Jacobian, at fixed price |
 | `robust_budget.py` | the same question at fixed budget: closed form, Lyapunov function, pairwise conditions |
+| `minors.py` | the higher-order necessary conditions, from the principal minors of the Jacobian |
 | `run_collapse.py` | continuation to the vessel that takes over the flow |
 | `run_blockade.py` | loops per vessel in the treated MC38 and KPL-4 tumors |
 | `run_real.py` | the measured networks of T. W. Secomb |
@@ -372,3 +436,24 @@ This is verified numerically with `bound.solve`, and it is cited in the
 manuscript as a precedent, not as a result of ours. What is new here is that the
 condition holds for any vessel of any network, under any load, with any concave
 cost, and that T is computable from the anatomy alone.
+
+## 11. The matrix-theory results used
+
+* G. W. Cross, Three types of matrix stability, Linear Algebra Appl. **20**,
+  253 (1978). Proposition 1: Volterra-Lyapunov stable implies D-stable.
+  Corollary to Theorem 1: strongly stable or D-stable implies P0+. Theorem 2:
+  for normal matrices the three types are equivalent to stability, and a
+  symmetric matrix is stable exactly when it lies in P. Theorems 3 and 4 give
+  necessary and sufficient conditions at orders 2 and 3.
+* K. J. Arrow and M. McManus, A note on dynamic stability, Econometrica
+  **26**, 448 (1958). Corollary to Theorem 1: negative quasi-definite implies
+  D-stable. Theorem 2: C is D-stable if and only if E C E^-1 is, for
+  nonsingular diagonal E.
+* D. Carlson, B. N. Datta and C. R. Johnson, A semi-definite Lyapunov theorem
+  and the characterization of tridiagonal D-stable matrices, SIAM J. Alg. Disc.
+  Meth. **3**, 293 (1982). States P0+ as the well-known necessary condition and
+  the diagonal Lyapunov solution as sufficient; characterises the tridiagonal
+  case, where the three coincide.
+* O. Kushel, Unifying matrix stability concepts with a view to applications,
+  arXiv:1907.07089. Survey; the complete characterisation of D-stability is
+  known only up to order four.

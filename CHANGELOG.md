@@ -1,5 +1,46 @@
 # Changelog
 
+## 1.3.0 (2026-12-26)
+
+An audit against the wider literature. Stability under unknown adaptation rates
+turns out to be the classical notion of D-stability, which supplies conditions
+the bound was not using.
+
+- `src/minors.py`, new: the higher-order necessary conditions. A D-stable matrix
+  is a P0+ matrix, so every signed principal minor of `-A` must be non-negative,
+  and Eq. (14) is only the order-one case. Order two reads
+  `A_ee A_ff - A_ef A_fe >= 0` for every pair. It is binding: of 30 matrices
+  that satisfy Eq. (14) in every vessel but fail one order-two condition, all 30
+  were destabilised by some rate vector, the largest real part reaching +111.
+- Scope of that result, which is narrower than it first looks. Against Eq. (14)
+  the minors are the stronger test everywhere: of 774 shear-only states that
+  satisfy Eq. (14), 715 fail an order-two condition, correctly, since those
+  states are unstable. Against the theory already here they add nothing in the
+  shear-only case, where `diag(w)A` is symmetric and the signed minors are
+  positive exactly when the second variation is. They are new information only
+  with a flow-coupled signal, and whether they bite there is untested: Eq. (14)
+  failed somewhere in all 1200 states built for the check, so the premise was
+  never met. Settling it needs a relaxation that keeps the incidence matrix.
+- `docs/THEORY.md`: a subsection "The conditions the bound does not use", with
+  the attribution of the v1.2.0 Lyapunov function to the classical diagonal
+  stability criterion and of the open gap to the known one between diagonal
+  stability and D-stability.
+- `tests/test_bound.py`: three more checks. 18 in 0.4 s.
+- Attributions corrected against the original papers, two of which were wrong
+  when drawn from secondary sources. The sufficient condition is Proposition 1
+  of Cross (1978), who names it Volterra-Lyapunov stability; Arrow and McManus
+  (1958) prove the case D = I and the invariance of D-stability under diagonal
+  similarity, which together give it. Carlson, Datta and Johnson (1982) do not
+  show that D-stability fails to imply the Lyapunov condition in general, so
+  that observation is ours and is reported as numerical.
+- The shear-only case now closes by citation rather than by observation. With
+  no signal `diag(w)A` is symmetric, so A is diagonally similar to a symmetric
+  matrix (Arrow and McManus, Theorem 2), and there stability, D-stability and
+  the Lyapunov condition coincide (Cross, Theorem 2). No gap at all without a
+  flow-coupled signal.
+- `docs/THEORY.md`: a section listing the matrix-theory results used, with the
+  theorem numbers.
+
 ## 1.2.0 (2026-12-26)
 
 Stability read as a property of the state and not of the adaptation rates. The

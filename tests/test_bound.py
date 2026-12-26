@@ -240,3 +240,56 @@ def test_fixed_budget_bound_is_H_on_one_direction(al):
         H = second_variation(z, p, M, al)
         formula = p[e] * (2 * T[e] - (1 - al) - (1 + al) * s[e])
         assert abs(H - formula) < 1e-10 * max(abs(formula), 1e-12)
+
+
+def test_signed_minors_match_a_direct_determinant():
+    """Order 1 and 2 of the P0+ family, against det of -A on each submatrix."""
+    from minors import signed_minors
+    rng = np.random.default_rng(3)
+    A = rng.standard_normal((5, 5))
+    m = signed_minors(A, 2)
+    for idx, val in m[1]:
+        assert abs(val - (-A[idx[0], idx[0]])) < 1e-12
+    for idx, val in m[2]:
+        e, f = idx
+        assert abs(val - (A[e, e]*A[f, f] - A[e, f]*A[f, e])) < 1e-12
+
+
+def test_order_two_failure_implies_some_rate_destabilises():
+    """A stable matrix with Eq. (14) satisfied but an order-two minor negative
+    is destabilised by some positive diagonal rate vector."""
+    from minors import signed_minors
+    n = 5
+    for seed in range(400):
+        rng = np.random.default_rng(seed)
+        A = rng.standard_normal((n, n))
+        A -= np.diag(np.diag(A))
+        A += np.diag(-np.abs(rng.standard_normal(n)) - 0.3)
+        if np.linalg.eigvals(A).real.max() > -1e-9:
+            continue
+        m = signed_minors(A, 2)
+        if min(v for _, v in m[2]) >= 0:
+            continue
+        worst = np.linalg.eigvals(A).real.max()
+        rg = np.random.default_rng(seed)
+        for _ in range(400):
+            G = np.exp(rg.uniform(-5, 5, n))
+            worst = max(worst, np.linalg.eigvals(G[:, None]*A).real.max())
+        assert worst > 1e-9
+        return
+    raise AssertionError("no matrix with an order-two failure was found")
+
+
+def test_shear_only_minors_carry_no_extra_information():
+    """Without a signal diag(w)A is symmetric, so 'stable' and 'every signed
+    minor positive' agree state by state."""
+    from minors import network, jacobian_fixed_price, violations
+    for seed in range(4):
+        Bm, F, w0, D = network(seed)
+        for al in (0.37, 0.5):
+            A = jacobian_fixed_price(Bm, F, D, 0.0, w0, al, signal=False)
+            M = w0[:, None]*A
+            assert np.abs(M - M.T).max()/np.abs(M).max() < 1e-6
+            stable = np.linalg.eigvals(A).real.max() < 0
+            clean = not violations(A, len(w0), tol=1e-9)
+            assert stable == clean
