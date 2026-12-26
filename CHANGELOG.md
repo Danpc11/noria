@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.1.0 (2026-12-26)
+
+Answers to a review of the manuscript. The bound itself is unchanged.
+
+- `src/counterexample.py`, new: a four-vessel network with a stable state that
+  violates the signal condition of Eqs. (14) and (15). Those conditions come
+  from a second variation, which decides stability only where the field descends
+  a potential; the metabolic signal depends on the flow and couples the vessels.
+  The same state is unstable under the bare field, so with such a signal
+  stability is not a property of the state alone.
+- `src/run_hetero.py` and `results/bound/hetero.jsonl`, new: the tumor campaign
+  with sprouts seeded at unequal calibers, which separates the limit from the
+  caliber and from the flow. 3024 states and 171,355 vessels.
+- `tests/test_bound.py`: a ninth check that pins the counterexample.
+- `docs/THEORY.md`: both results, and the criterion under which the signal
+  condition is still necessary.
+
 ## 1.0.2 (2026-12-25)
 
 The documentation now describes the model of the manuscript.

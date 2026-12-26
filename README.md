@@ -45,6 +45,8 @@ python3 src/run_reanimate.py ~/data/osf_zh9eu/spatialGraph_RIN.am results/bound/
 python3 src/run_diam.py results/bound/real.json results/bound/reanimate.json results/bound/diam.json
 python3 src/run_blockade.py --data ~/data/TDA-Tumour-Vasculature --out results/bound/blockade.json  # MC38 and KPL-4
 python3 src/run_snap.py results/bound/snaps.json                     # networks of Fig. 2D
+python3 src/run_hetero.py --procs 50 --reps 24 --out results/bound/hetero.jsonl   # sprouts of unequal size
+python3 src/counterexample.py                                        # the signal condition is not necessary
 python3 src/make_figures.py results/bound paper/figures
 ```
 

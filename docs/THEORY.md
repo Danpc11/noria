@@ -115,8 +115,34 @@ fast enough as the vessel shrinks; a strong but flat signal cannot.
 At fixed budget the exact condition carries a correction of order s_e; the
 Methods of the manuscript give it.
 
-A signal that is transported, or shared by several vessels, does not derive from
-a potential. There the condition is checked numerically, not proved.
+### It is sufficient, not necessary, once the signal couples the vessels
+
+Both conditions come from a second variation, and a second variation decides
+stability only where the field descends a potential. That holds when S_e is a
+function of w_e alone. It does not hold for the metabolic signal of the next
+section, which depends on Q_e and therefore on every weight.
+
+`counterexample.py` is a network of four nodes and four vessels at alpha = 1/2
+with a stationary state in which one vessel has T = 0.113 and eta = 0.463, so the
+condition fails by 0.039, and which is stable under the mobility used in the
+campaigns: four real negative eigenvalues, the largest -0.0136, and perturbations
+of up to 5 % in ln w return to it.
+
+Worse for the notion of stability itself: the same state is **unstable** under
+the bare difference between drive and price, the asymmetry of its Jacobian is
+1.08 and no positive diagonal symmetrizes it, and 1379 of 2000 random positive
+mobilities make it unstable. With a flow-coupled signal, whether a state is
+stable is not a property of the anatomy.
+
+Necessity does survive under a condition that can be checked on any state. At
+fixed price the second variation is symmetrizable, and the argument goes through,
+when
+
+    [phi_e/(1 - phi_e)] * eta_e/(1 - T_e) < 2
+
+in every vessel. In the tumor campaign that holds for 1475 of the 6867 vessels
+below the limit, so for the other 5392 the fact that they all satisfy
+eta > 1 - alpha is an observation and not an identity.
 
 ## 6. The metabolic signal of a tumor
 
@@ -150,6 +176,8 @@ the tumor argument on.
 | `run_fate.py` | whether T forecasts early which vessel survives in a dense plexus |
 | `run_removal.py` | what closes when the signal is removed |
 | `run_tumor.py` | tumor angiogenesis and blockade of the signal |
+| `run_hetero.py` | the same campaign with sprouts of unequal caliber |
+| `counterexample.py` | a stable state that violates the signal condition |
 | `run_collapse.py` | continuation to the vessel that takes over the flow |
 | `run_blockade.py` | loops per vessel in the treated MC38 and KPL-4 tumors |
 | `run_real.py` | the measured networks of T. W. Secomb |
@@ -170,8 +198,22 @@ channels in networks with loops, 0 violations, minimum ratio T/bound = 1.16. The
 channels.
 
 **Tumor campaign** (`run_tumor.py`, 48 networks, 21 demands, 1008 states): 6867
-vessels below the limit, all with η > 1−α; on blocking the signal, 6851 close.
-Above the limit, 1403 of 47,586 close.
+vessels below the limit, all with eta > 1 - alpha; on blocking the signal, 6851
+close (99.8 %). Above the limit, 1403 of 47,586 close (2.9 %). The vessels below
+the limit are not evenly spread: 77 % come from alpha = 0.65, 22 % from 0.5 and
+1 % from 0.37, and so does the leakage above the limit, 8.9 % at 0.65 against
+0.1 % at 0.37.
+
+**Sprouts of unequal size** (`run_hetero.py`, 24 networks, three exponents, two
+widths, 3024 states, 171,355 vessels). In the campaign above every sprout starts
+at the same caliber, so a vessel below the limit is also the thinnest and the one
+with the least flow, and the three cannot be told apart. Seeding each sprout from
+a lognormal spanning five orders of magnitude in conductance breaks the tie: the
+rank correlation between T and caliber falls to 0.09, and of the 26,360 vessels
+below the limit 99.8 % close when the signal is blocked, against 3.6 % of those
+within it. T separates them with AUC 0.997 and caliber with 0.705. Holding
+caliber inside its quintile, T still separates them, 0.78 to 1.00; holding T
+inside its quintile, caliber does not, 0.03 to 0.60.
 
 **Collapse** (`run_collapse.py`, 24 networks): the vessel that takes over has T
 between 0.35 and 1, with the signal condition almost at equality (median absolute
@@ -201,11 +243,10 @@ which vessels cannot be held, not which one will close first.
   (P = 0.05), that is more than chance, not fewer.** That is the opposite
   direction to the FaDu network. It is reported as an open question, not
   explained.
-* In the simulations the limit cannot be told apart from caliber, because every
-  sprout starts at the same size: AUC is 1.000 for T, for size and for flow
-  alike. The separation appears only in measured networks, where among the
-  thinnest quartile the fraction below the limit runs from 18 % to 48 % across
-  datasets.
+* Flow predicts closure as well as T does, AUC 0.996 against 0.997 in the
+  campaign with unequal sprouts. That is expected, since the signal is a function
+  of D/Q. What T offers is the same statement read off the anatomy alone, with no
+  flow measurement.
 * The bound with a signal is proved only for a local signal. Transported and
   shared signals are checked numerically.
 
