@@ -51,6 +51,8 @@ python3 src/robust.py                                                # the margi
 python3 src/robust_budget.py                                         # the same question at fixed budget
 python3 src/minors.py                                                # the higher-order necessary conditions
 python3 src/factor.py                                                # the factorisation and the four cases
+python3 src/close_gap.py                                             # classify relaxed states (needs a dump from run_tumor.py)
+python3 src/conjecture.py                                            # evidence for the conjecture that closes the open case
 python3 src/make_figures.py results/bound paper/figures
 ```
 

@@ -1,5 +1,40 @@
 # Changelog
 
+## 1.5.0 (2026-12-26)
+
+A conjecture that would close the open case, and the evidence for it.
+
+- `src/conjecture.py`, new. The open case of the factorisation is a
+  Sigma-self-adjoint matrix: Sigma A is symmetric with Sigma a signature. For
+  any matrix the P0+ conditions are necessary for D-stability and not
+  sufficient. The conjecture is that on this class they are both. Across 20000
+  matrices at n = 5, 6 and 7, with N of the model's form and with N an
+  arbitrary symmetric matrix, "every signed principal minor non-negative" and
+  "stable for every rate vector tried" agreed in every case, with no
+  disagreement in either direction; 500 further matrices placed within 5 % of
+  failing the conditions were not destabilised by any of 6000 rate vectors.
+  This is a search and not a proof.
+- The open case is not empty: members of it that survive every rate vector were
+  found at n = 5, 6 and 7, so the question is real. For n <= 4 the
+  characterisation of D-stability is already in the literature, so the open
+  case begins at n = 5.
+
+
+## 1.4.1 (2026-12-26)
+
+- `src/close_gap.py`, new: classifies a relaxed state into the four cases of the
+  factorisation and reports whether the open case is ever occupied by a state
+  that survives every adaptation rate. Its docstring says what to dump from
+  `run_tumor.py`. This is the measurement the synthetic states cannot give,
+  since those are saddles by construction.
+- The specialised form of the necessary conditions: with A = diag(c) N, the
+  P0+ family reads (-1)^|I| prod_{e in I} sign(c_e) det(N[I,I]) >= 0 for every
+  subset I, explicit in the signs of c and the principal minors of N. Checked
+  against the direct determinants to 8e-14. Whether they are also sufficient on
+  this class is untested: of 389 mixed-sign states examined, all failed the
+  conditions and all were unstable, so the premise never held.
+
+
 ## 1.4.0 (2026-12-26)
 
 The Jacobian with a metabolic signal factors, and the factorisation decides when
