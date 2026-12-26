@@ -50,6 +50,7 @@ python3 src/counterexample.py                                        # the signa
 python3 src/robust.py                                                # the margin is the Jacobian diagonal, at fixed price
 python3 src/robust_budget.py                                         # the same question at fixed budget
 python3 src/minors.py                                                # the higher-order necessary conditions
+python3 src/factor.py                                                # the factorisation and the four cases
 python3 src/make_figures.py results/bound paper/figures
 ```
 

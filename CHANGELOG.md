@@ -1,5 +1,28 @@
 # Changelog
 
+## 1.4.0 (2026-12-26)
+
+The Jacobian with a metabolic signal factors, and the factorisation decides when
+the signal condition is necessary.
+
+- `src/factor.py`, new. A = diag(d) + diag(c) M exactly, against finite
+  differences to 3e-9, with M symmetric positive semidefinite by the Schur
+  product theorem. c_e equals the Methods criterion minus two, to 3e-10. Where
+  no c_e vanishes, A = diag(c) N with N symmetric, so Gamma A is similar to
+  Sigma N' with Sigma = sign(c) and N' a positive-diagonal congruence of N,
+  which carries the inertia of N for every Gamma.
+- Four cases follow: c of uniform sign closes the gap, with stability equivalent
+  to definiteness of N and independent of the rates; c mixed with N definite is
+  unstable for every rate; c mixed with N indefinite stays open.
+- **The criterion withdrawn in v1.2.0 is reinstated.** Saying that
+  symmetrizability "is not what the argument needs" was half wrong: it is not
+  needed for sufficiency, and it is exactly what gives necessity.
+- In the tumour campaign 769 of 1008 states have c of uniform sign, all c < 0.
+  None of the 6867 below-limit vessels lies in one of them, so the closure
+  covers the states where there is nothing to decide and the open case is
+  exactly the one the manuscript rests on.
+
+
 ## 1.3.0 (2026-12-26)
 
 An audit against the wider literature. Stability under unknown adaptation rates

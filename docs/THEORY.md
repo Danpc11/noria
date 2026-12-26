@@ -152,9 +152,11 @@ in every vessel. In the tumor campaign that holds for 1475 of the 6867 vessels
 below the limit, so for the other 5392 the fact that they all satisfy
 eta > 1 - alpha is an observation and not an identity.
 
-The next subsection supersedes that criterion. Symmetrizability turns out not to
-be what the argument needs, and the state above is flagged correctly once
-stability is asked of the adaptation rates as well as of the state.
+That criterion was withdrawn in v1.2.0, on the ground that symmetrizability is
+not what the argument needs. **That was half wrong, and v1.4.0 reinstates it
+with a proof.** It is not needed for the Lyapunov sufficiency, which is what
+v1.2.0 established; it is exactly what makes the condition necessary. See "The
+factorisation that decides it" below.
 
 ### Stability that does not depend on the adaptation rates
 
@@ -286,6 +288,60 @@ Whether they bite there is untested. With the metabolic signal Eq. (14) failed
 somewhere in all 1200 states built for the check, so the premise was never met;
 those are stationary states made by choosing the cost, not relaxed ones. The
 test needs a relaxation that keeps the incidence matrix.
+
+### The factorisation that decides it
+
+In power units the field of Eq. (1) is r_e = p_e + w_e S_e - lambda v_e, and at
+a stationary state its Jacobian in x = ln w is exactly
+
+    A = diag(d) + diag(c) M,
+    d_e = (1-alpha)(p_e + w_e S_e) - h_e,
+    c_e = h_e/p_e - 2,        h_e = w_e S0 x_e/(1+x_e),
+
+checked against finite differences to 3e-9. M is the matrix of the proof, and it
+is symmetric and positive semidefinite: it is the Hadamard product of the Gram
+matrix of the shears with B L^+ B^T, so the Schur product theorem applies.
+
+Two consequences.
+
+**The coefficient is the criterion.** In the Methods notation,
+
+    c_e = [phi_e/(1-phi_e)] eta_e/(1-T_e) - 2
+
+to 3e-10, so c_e < 0 is the criterion of v1.1.0 exactly. What the algebra needs
+is weaker than that criterion: only that c_e have the SAME SIGN in every vessel,
+since then diag(1/|c|) A is symmetric up to an overall sign and A is
+D-symmetrizable.
+
+**Everything reduces to a signature times a symmetric matrix.** Where no c_e
+vanishes, A = diag(c) N with N = diag(d/c) + M symmetric, so for any positive
+rate Gamma, with Sigma = diag(sign(c)),
+
+    |Gamma c|^(-1/2) (Gamma A) |Gamma c|^(1/2) = Sigma N',
+    N' = |Gamma c|^(1/2) N |Gamma c|^(1/2),
+
+and N' is a positive-diagonal congruence of N, so it carries the inertia of N
+for every Gamma (Sylvester). Spectra checked to 3e-15, inertia preserved in 40
+of 40. Hence:
+
+| case | verdict |
+|---|---|
+| all c < 0 | stable for every rate exactly when N is positive definite; the three notions coincide and Eqs. (14), (15) are necessary |
+| all c > 0 | the same with N negative definite |
+| c mixed, N definite | unstable for EVERY rate |
+| c mixed, N indefinite | open |
+
+The first two cases are the statement that A is D-symmetrizable, for which the
+equivalence of stability, D-stability and the Lyapunov condition is known in the
+Lotka-Volterra literature. `factor.py` runs all of it.
+
+**Where this leaves the campaign.** Of the 1008 states of the tumour campaign,
+769 have c of uniform sign, all of them with c < 0, so in 76.3 % of states the
+gap closes and the signal condition is necessary. But **none of the 6867 vessels
+below the limit lies in such a state**: every state that holds a below-limit
+vessel has mixed signs. The closure covers the states where there is nothing to
+decide. For the claim the manuscript rests on, the gap stays open, and that has
+to be said plainly.
 
 *What is not settled.* The two do not meet. The pairwise conditions are necessary
 but not sufficient: of 40 constructed cases with every pairwise form negative and S

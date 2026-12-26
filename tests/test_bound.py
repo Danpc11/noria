@@ -293,3 +293,47 @@ def test_shear_only_minors_carry_no_extra_information():
             stable = np.linalg.eigvals(A).real.max() < 0
             clean = not violations(A, len(w0), tol=1e-9)
             assert stable == clean
+
+
+def test_jacobian_factorises_with_the_signal():
+    """A = diag(d) + diag(c) M against finite differences, M symmetric PSD, and
+    c equal to the Methods criterion minus two."""
+    from factor import network, state, jacobian, ALPHA
+    for seed in (0, 3, 5):
+        Bm, F, w0, D = network(seed)
+        S0 = 20.0
+        j = jacobian(Bm, F, D, S0, w0)
+        lam_v = j["p"] + w0*state(Bm, F, D, S0, w0)[5]
+
+        def field(y):
+            w = np.exp(y)
+            p, G, T, M, x, S = state(Bm, F, D, S0, w)
+            return p + w*S - lam_v*(w/w0)**ALPHA
+
+        h = 1e-6
+        y0 = np.log(w0)
+        fd = np.array([(field(y0+h*e) - field(y0-h*e))/(2*h) for e in np.eye(len(w0))]).T
+        assert np.abs(j["A"] - fd).max()/np.abs(fd).max() < 1e-6
+        assert np.abs(j["M"] - j["M"].T).max()/np.abs(j["M"]).max() < 1e-10
+        assert np.linalg.eigvalsh(j["M"]).min() > -1e-10
+        ok = np.isfinite(j["crit"])
+        assert np.abs(j["c"][ok] - (j["crit"][ok] - 2.0)).max() < 1e-8
+
+
+def test_similarity_to_signature_times_symmetric():
+    """Gamma A ~ Sigma N', and N' carries the inertia of N for every Gamma."""
+    from factor import network, jacobian
+    rng = np.random.default_rng(0)
+    for seed in (1, 4):
+        Bm, F, w0, D = network(seed)
+        j = jacobian(Bm, F, D, 20.0, w0)
+        A, N, c = j["A"], j["N"], j["c"]
+        for _ in range(4):
+            Gam = np.exp(rng.uniform(-4, 4, len(A)))
+            g = Gam*c
+            s = np.sqrt(np.abs(g))
+            Np = s[:, None]*N*s[None, :]
+            lhs = np.sort(np.linalg.eigvals(Gam[:, None]*A).real)
+            rhs = np.sort(np.linalg.eigvals(np.sign(g)[:, None]*Np).real)
+            assert np.abs(lhs - rhs).max()/max(np.abs(lhs).max(), 1e-30) < 1e-8
+            assert (np.sign(np.linalg.eigvalsh(Np)) == np.sign(np.linalg.eigvalsh(N))).all()
