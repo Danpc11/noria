@@ -77,8 +77,7 @@ TDA-Tumour-Vasculature dataset.
 shear adaptation coupled to a second sensory channel through the tissue, with an
 invariant non-integrability criterion and a passivity certificate. It is not part
 of the manuscript. Its entry points are `run_experiment.py`, `run_campaign.py`
-and `run_checks.py`, and it is documented in `docs/MODEL.md`,
-`docs/LITERATURE.md` and `docs/CAMPAIGN.md`.
+and `run_checks.py`, and it is documented in `docs/MODEL.md` and `docs/CAMPAIGN.md`.
 
 ```
 python3 src/run_experiment.py ref  --nx 12 --b 1.6 --out /tmp/smoke
