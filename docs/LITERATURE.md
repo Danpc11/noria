@@ -273,9 +273,7 @@ coupling, which is exactly the mathematical category of C.
 
 1. **Reframe C on Pries-Secomb.** It is free, it is implemented, and it turns a
    mathematical result with no consequence into a physiological hypothesis with a
-   control parameter (ρ), a molecular reading (connexins) and an experiment. It
-   also protects against the novelty objection: without this, C looks like
-   reinventing the two arms of 1998.
+   control parameter (ρ), a molecular reading (connexins) and an experiment.
 2. **Replace Θ with the force decomposition.** It answers the objection that
    Θ > 0 is dynamically mute, because the quasipotential does have an observable
    signature.

@@ -1,5 +1,31 @@
 # Changelog
 
+## 1.6.1 (2026-12-30)
+
+Revision of the manuscript after an internal review. No simulation was rerun.
+
+- `src/run_review.py`, new, with `tests/test_review.py`. From the stored
+  results it gives the two sets of numbers added to the manuscript.
+  Unequal sprouts (`hetero.jsonl`): the area under the curve for closure within
+  each state is 0.970 for T, 0.952 for caliber and 0.967 for flow (1112 states
+  with both outcomes); the pooled values, 0.997, 0.705 and 0.996, mix states
+  whose typical conductance differs tenfold between the three exponents. T does
+  not predict closure better than caliber in these runs.
+  Measured networks: with the in vivo viscosity law the first step of the proof
+  gives T >= (1 - alpha_e)/2 with alpha_e = 1 + dlnC'/dlnw per vessel. The limit
+  is 0.29 between 4 and 15 micron, and 464 of 3749 loop vessels lie below it
+  (12.4 %) against 380 (10.1 %); 17.8 % against 16.2 % in the whole tumour.
+- Manuscript: the conditions on a coupled signal are neither necessary nor
+  sufficient at one set of rates, and necessary under every set; the paragraph
+  on rates after Theorem 1 is removed, since shear alone descends a potential.
+  The stability criterion at fixed price is stated as Theorem 2, with its proof
+  and the fixed-budget case in two appendices. The identity for the products of
+  minors carries theta over both index sets. The abstract is shorter.
+- `src/make_figures.py` and `paper/figures/fig4_tumor.pdf`: panels F (stability
+  margin for every rate) and G (unequal sprouts) of Fig. 4, which the manuscript
+  of 1.6.0 already described and that release did not carry.
+- `docs/LITERATURE.md`: one sentence of working notes removed.
+
 ## 1.6.0 (2026-12-26)
 
 The open case of the factorisation is closed at fixed price.

@@ -487,8 +487,8 @@ for q, (mp, t1, t2) in enumerate(zip(SN["maps"], ("Host tissue", "Angiogenesis",
 fig.add_artist(plt.Line2D([0.7325] * 2, [0.725, 0.965], color="#c9c9c9", lw=0.7))
 fig.text(0.012, 0.957, "A", fontsize=10, fontweight="bold")
 fig.text(0.755, 0.957, "B", fontsize=10, fontweight="bold")
-g2 = fig.add_gridspec(1, 3, left=0.07, right=0.985, bottom=0.415, top=0.645, wspace=0.42)
-g3 = fig.add_gridspec(1, 2, left=0.07, right=0.985, bottom=0.067, top=0.287, wspace=0.25, width_ratios=[1, 1.25])
+g2 = fig.add_gridspec(1, 4, left=0.07, right=0.988, bottom=0.415, top=0.645, wspace=0.62)
+g3 = fig.add_gridspec(1, 3, left=0.07, right=0.988, bottom=0.067, top=0.287, wspace=0.42, width_ratios=[0.8, 1, 1.25])
 Z5 = [r for r in TU if r["g"] == 0.5 and r["S0"] == 10]
 DD = sorted({r["D"] for r in Z5})
 jt = np.random.default_rng(4)
@@ -501,16 +501,16 @@ for key, col, lab in (("open_t", BLU, "All open"), ("low", RED, "Below the limit
 a.set(xscale="log", xlabel="Demand / host flow", ylabel="Vessels in the tumor", ylim=(-4, 135))
 a.set_yticks([0, 40, 80, 120])
 a.set_xticks([0.01, 0.1, 1], ["0.01", "0.1", "1"])
-a.legend(loc="upper right")
-letter(a, "C", -0.22)
+a.legend(loc="upper right", bbox_to_anchor=(1.08, 1.04), handlelength=1.2)
+letter(a, "C", -0.36)
 a = fig.add_subplot(g2[1])
 for D in DD:
     y = [r["smax"] for r in Z5 if r["D"] == D]
     a.scatter(D * np.exp(jt.uniform(-0.09, 0.09, len(y))), y, s=5, color=INK, alpha=0.4, lw=0)
 a.plot(DD, [np.median([r["smax"] for r in Z5 if r["D"] == D]) for D in DD], color=INK)
-a.set(xscale="log", xlabel="Demand / host flow", ylabel="Cost share of the largest vessel", ylim=(-0.03, 1.03))
+a.set(xscale="log", xlabel="Demand / host flow", ylabel="Cost share, largest vessel", ylim=(-0.03, 1.03))
 a.set_xticks([0.01, 0.1, 1], ["0.01", "0.1", "1"])
-letter(a, "D", -0.22)
+letter(a, "D", -0.36)
 a = fig.add_subplot(g2[2])
 be = np.array([0, 0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 2.5, 3.2])
 for g, col in ((0.37, GC[0.35]), (0.5, GC[0.5]), (0.65, GC[0.65])):
@@ -522,10 +522,42 @@ for g, col in ((0.37, GC[0.35]), (0.5, GC[0.5]), (0.65, GC[0.65])):
     a.plot(*np.array(pt).T, "o-", ms=3.2, color=col, label="$\\alpha$ = %s" % g)
 a.axvline(1, color=INK, lw=0.8, ls=":")
 a.set(xlabel="$T$ / limit before the blockade", ylabel="Fraction that closes", ylim=(-0.04, 1.06), xlim=(0, 3.2))
-a.legend(loc="upper right", bbox_to_anchor=(1.02, 0.95))
-letter(a, "E", -0.22)
-PB = json.load(open(os.path.join(SRC, "blockade.json")))
+a.legend(loc="upper right", bbox_to_anchor=(1.08, 1.04), handlelength=1.2)
+letter(a, "E", -0.36)
+# every-rate stability of the states of panels C and D (run_dstable.py)
+DS_ = [json.loads(x) for x in open(os.path.join(SRC, "dstable.jsonl"))]
+a = fig.add_subplot(g2[3])
+for cap, col in ((False, BLU), (True, "#8a8a8a")):
+    z = [r for r in DS_ if r["g"] == 0.5 and r["S0"] == 10 and r["capped"] == cap]
+    x = np.array([r["D"] for r in z]) * np.exp(jt.uniform(-0.09, 0.09, len(z)))
+    a.scatter(x, [r["margin"] for r in z], s=5, color=col, alpha=0.5, lw=0)
+a.axhline(0, color=INK, lw=0.8, ls=":")
+a.set(xscale="log", xlabel="Demand / host flow", ylabel="Stability margin at fixed price", ylim=(-0.32, 0.16))
+a.set_xticks([0.01, 0.1, 1], ["0.01", "0.1", "1"])
+a.text(0.04, 0.93, "stable for every rate", transform=a.transAxes, color=BLU, fontsize=7)
+a.text(0.99, 0.2, "held by the\ncost cap", transform=a.transAxes, color="#777777", fontsize=7, ha="right")
+a.set_yticks([-0.2, 0, 0.1])
+letter(a, "F", -0.36)
+# sprouts of unequal size: bypass against caliber (run_hetero.py)
+HT = [json.loads(x) for x in open(os.path.join(SRC, "hetero.jsonl"))]
+hT = np.concatenate([np.array(r["T"]) / ((1 - r["g"]) / 2) for r in HT])
+hk = np.concatenate([np.array(r["size"]) / np.median(r["size"]) if r["size"] else [] for r in HT])
+hc = np.concatenate([r["cut"] for r in HT]).astype(bool)
+ii = np.random.default_rng(7).permutation(len(hT))[:7000]
 a = fig.add_subplot(g3[0])
+for m, col, lab in ((~hc, BLU, "stays"), (hc, RED, "closes")):
+    j = ii[m[ii]]
+    a.scatter(hk[j], hT[j], s=2.5, color=col, alpha=0.35, lw=0, rasterized=True, label=lab)
+a.axhline(1, color=INK, lw=0.8, ls=":")
+a.set(xscale="log", yscale="log", xlim=(1e-3, 1e3), ylim=(0.02, 8),
+      xlabel="Caliber / median", ylabel="$T$ / limit before the blockade")
+a.set_xticks([1e-2, 1, 1e2])
+a.set_yticks([0.1, 1], ["0.1", "1"])
+a.minorticks_off()
+a.legend(loc="lower right", markerscale=2.5, handletextpad=0.1, borderaxespad=0.1)
+letter(a, "G", -0.36)
+PB = json.load(open(os.path.join(SRC, "blockade.json")))
+a = fig.add_subplot(g3[1])
 for r in PB["mc38"]:
     col = {"Control": "#8a8a8a", "DC101": RED}[r["group"]]
     a.plot(r["day"], np.array(r["loops_per_vessel"]) / r["loops_per_vessel"][0], "o-", ms=2.8, lw=1, color=col, alpha=0.8)
@@ -536,9 +568,9 @@ a.minorticks_off()
 a.text(0.03, 0.93, "control (7)", transform=a.transAxes, color="#777777", fontsize=7)
 a.text(0.03, 0.05, "VEGFR2 antibody (5)", transform=a.transAxes, color=RED, fontsize=7)
 a.set_title("MC38, colon", fontsize=8, loc="right")
-a.text(0.44, 0.93, "$P$ = %.4f" % PB["mc38_P"], transform=a.transAxes, fontsize=7)
-letter(a, "F", -0.17)
-a = fig.add_subplot(g3[1])
+a.text(0.97, 0.93, "$P$ = %.4f" % PB["mc38_P"], transform=a.transAxes, fontsize=7, ha="right")
+letter(a, "H", -0.24)
+a = fig.add_subplot(g3[2])
 for i, d in enumerate((1, 3, 7, 14)):
     for tr, dx, col in ((0, -0.17, "#8a8a8a"), (1, 0.17, RED)):
         y = [r["loops_per_vessel"] for r in PB["kpl4"] if r["day"] == d and r["treated"] == tr]
@@ -550,8 +582,8 @@ a.set_xticks(range(4), ["1", "3", "7", "14"])
 a.set_yticks([0.26, 0.28, 0.30, 0.32, 0.34])
 a.set_title("KPL-4, breast", fontsize=8, loc="right")
 a.text(0.6, 0.257, "control (18)", color="#777777", fontsize=7, ha="right")
-a.text(2.35, 0.257, "VEGF antibody (12)", color=RED, fontsize=7, ha="left")
-letter(a, "G", -0.14)
+a.text(3.5, 0.257, "VEGF antibody (12)", color=RED, fontsize=7, ha="right")
+letter(a, "I", -0.2)
 save(fig, "fig4_tumor")
 
 # ---------------------------------------------------------------- 5 measured networks

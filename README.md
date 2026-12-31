@@ -46,6 +46,7 @@ python3 src/run_diam.py results/bound/real.json results/bound/reanimate.json res
 python3 src/run_blockade.py --data ~/data/TDA-Tumour-Vasculature --out results/bound/blockade.json  # MC38 and KPL-4
 python3 src/run_snap.py results/bound/snaps.json                     # networks of Fig. 2D
 python3 src/run_hetero.py --procs 50 --reps 24 --out results/bound/hetero.jsonl   # sprouts of unequal size
+python3 src/run_review.py                                            # within-state AUCs and the limit with in vivo viscosity
 python3 src/counterexample.py                                        # the signal condition is not necessary
 python3 src/robust.py                                                # the margin is the Jacobian diagonal, at fixed price
 python3 src/robust_budget.py                                         # the same question at fixed budget
